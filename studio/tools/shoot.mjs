@@ -19,6 +19,9 @@ const [W, H] = flag("--size", "1080x1350").split("x").map(Number);
 const transparent = argv.includes("--transparent");   // PNG with an alpha channel (the page background must be transparent too)
 
 const CHROMES = [
+  ...(process.env.CHROME_PATH ? [process.env.CHROME_PATH] : []),
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
   process.env.CHROME_PATH,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",
   "C:/Program Files (x86)/Google/Chrome/Application/chrome.exe",

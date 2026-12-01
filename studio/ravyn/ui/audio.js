@@ -14,7 +14,7 @@ export const Audio = {
     return this.ctx.resume();
   },
   setMaster(v) { this.masterVol = v; if (this.master) this.master.gain.value = v; },
-  url(src) { return mediaUrl(src, null, false); },
+  url(src) { const v = S.versions?.[src]; return mediaUrl(src, null, false) + (v ? "?v=" + v : ""); },
   load(src) {
     const u = this.url(src);
     if (this.buffers.has(u)) return Promise.resolve(this.buffers.get(u));

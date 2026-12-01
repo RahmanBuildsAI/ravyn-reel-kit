@@ -32,6 +32,9 @@ export const SHADOWS = {
   drop: "5px 6px 0 rgba(15,15,15,.55)",
   face: "0 4px 22px rgba(0,0,0,.45)",
 };
+/* a style's own shadows (styles/<name>/look.json, "shadows"), carried in the reel as p.look: they come
+   first, so a style can name and use any shadow without changing Ravyn */
+const shadowOf = (p, name) => p?.look?.shadows?.[name] || SHADOWS[name];
 /* the four caption systems of the window style (styles/window/STYLE.md, Captions).
    face = white over your full-frame video, seam = dark on a white pill over the stack window's top
    edge, side = dark beside the bubble, ground = dark on the plain ground. */
@@ -115,7 +118,7 @@ export function clipStyle(p, c) {
       `font:${f.style === "italic" ? "italic " : ""}${f.weight} ${px(c.size)}/${num(c.lineHeight, 1.15)} "${f.family}",${fallbackStack(f)}`,
       `color:${c.fill || "#fff"}`, `text-align:${c.align || "center"}`,
       `letter-spacing:${num(c.letterSpacing)}em`, `text-transform:${c.uppercase ? "uppercase" : "none"}`,
-      `text-shadow:${SHADOWS[c.shadow] || SHADOWS.none}`, `overflow:visible`);
+      `text-shadow:${shadowOf(p, c.shadow) || SHADOWS.none}`, `overflow:visible`);
   }
   if (c.type === "caption") {
     // captions carry their position in CSS (top/left)
@@ -124,7 +127,7 @@ export function clipStyle(p, c) {
     s[1] = `left:${px(c.x)}`; s[2] = `top:${px(c.y)}`;
     s.push(`text-align:${c.align || sys.align || "center"}`, `color:${captionFill(c)}`,
       `font:${f.style === "italic" ? "italic " : ""}${f.weight} ${px(c.size || sys.size)}/${sys.lineHeight} "${f.family}",${fallbackStack(f)}`,
-      `text-transform:${(c.uppercase ?? sys.uppercase) ? "uppercase" : "none"}`, `text-shadow:${SHADOWS[c.shadow || sys.shadow || "none"] || "none"}`);
+      `text-transform:${(c.uppercase ?? sys.uppercase) ? "uppercase" : "none"}`, `text-shadow:${shadowOf(p, c.shadow || sys.shadow || "none") || "none"}`);
     // the seam system sits on a white pill: the box hugs the text
     if (sys.pill) s.push(`height:auto`, `background:#FFFFFF`, `border-radius:22px`, `padding:14px 24px`, `box-shadow:0 10px 30px rgba(0,0,0,.15)`);
   }
@@ -377,7 +380,12 @@ function facecamOps(p, c, init, tweens) {
     // the bubble's ring lands with the circle (second half of the move) and pops off when it leaves
     const half = r3(dur / 2);
     if (s.state === "bubble") tweens.push({ kind: "fromTo", sel: "#fcring", from: { opacity: 0, scale: 1.12 }, to: { opacity: 1, scale: 1, duration: half, ease: "power2.out", immediateRender: false }, at: r3(t + half) });
-    else if (a.state === "bubble") tweens.push({ kind: "fromTo", sel: "#fcring", from: { opacity: 1, scale: 1 }, to: { opacity: 0, scale: 0.9, duration: r3(Math.min(0.15, half)), ease: "power2.in", immediateRender: false }, at: t });
+    else if (a.state === "bubble") {
+      const out = r3(Math.min(0.15, half));
+      tweens.push({ kind: "fromTo", sel: "#fcring", from: { opacity: 1, scale: 1 }, to: { opacity: 0, scale: 0.9, duration: out, ease: "power2.in", immediateRender: false }, at: t });
+      // hard kill at the end of the pop-off, so a seek past it never finds a stale ring
+      tweens.push({ kind: "set", sel: "#fcring", to: { opacity: 0 }, at: r3(t + out) });
+    }
   }
 }
 
@@ -463,6 +471,7 @@ export function compileHtml(p, opts = {}) {
 <style>
 ${fontFaceCss(fontsUsed(p), fontBase)}
 ${baseCss(p)}
+${String(p.look?.css || "").replace(/<\/style/gi, "")}
 </style></head>
 <body><div id="root" class="clip" data-composition-id="${esc(p.id)}" data-width="${p.width}" data-height="${p.height}" data-fps="${p.fps}" data-start="0" data-duration="${dur}" data-track-index="0">
 ${sceneHtml(p)}

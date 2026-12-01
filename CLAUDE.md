@@ -21,6 +21,9 @@ and specific you are here, the better every script and edit gets.
 
 - **Read `rules/TASTE.md` before writing or editing anything.** It holds my taste: the rules I
   confirmed after seeing real work. It beats every default in this kit.
+- **Then read `rules/active.md`** (ravyn writes it on first start; if it is missing, use my default
+  style below and every rule in `rules/king.json`). It is my style for new reels and the rules I switched on or
+  off in ravyn > Rules. A rule listed there as switched off is not applied, even where a doc says so.
 - **Never invent a number.** Every number in a script, caption or cover needs a source I can
   open. If a number is unknown, it does not go in.
 - **Board before build.** No reel gets built until I have seen a still board (one frame per
@@ -53,6 +56,8 @@ Any reaction I give to real work ("love this", "never do that again", "too slow"
 |---|---|
 | `rules/TASTE.md` | my confirmed taste rules (permanent) |
 | `rules/PENDING.md` | taste patterns Claude noticed, waiting for my yes |
+| `rules/active.md` | my style + rule switches, written by ravyn > Rules (do not edit by hand) |
+| `rules/king.json` | the king rules every style gets; `styles/<name>/rules.json` holds each style's own |
 | `styles/` | every style, one folder each: `STYLE.md` + `preview.png` |
 | `scripts/` | locked scripts, one file per reel |
 | `briefs/` | topic radar briefs, one file per run |
@@ -74,5 +79,6 @@ Any reaction I give to real work ("love this", "never do that again", "too slow"
 
 - Do not copy anyone's video, footage, branding or face. A breakdown is for learning techniques.
 - Do not edit the compiled HTML in `studio/variants/` by hand. Edit the ravyn project, then compile.
+- Never edit ravyn's own code (`studio/ravyn/`). An update replaces it, so your change would be lost, and everyone's ravyn must stay the same. A style's own look goes in its folder: `styles/<name>/look.json` (named shadows, e.g. `{ "shadows": { "stroke": "..." } }`, used as a clip's `shadow`) and `styles/<name>/look.css` (any other CSS); ravyn loads them with the style. If ravyn can't do something, say so plainly ("ravyn can't do X yet, so I did Y") instead of changing it; if you find a bug in ravyn, describe it for the user.
 - Do not put my personal data, passwords or API keys in any file in this folder.
 - `<add your own do-nots>`

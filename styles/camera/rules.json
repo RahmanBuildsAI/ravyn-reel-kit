@@ -1,0 +1,47 @@
+{
+  "style": "camera",
+  "name": "CAMERA",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "every-clip-and-screenshot-sits",
+      "rule": "Every clip and screenshot sits in the viewfinder (or full-bleed with corner brackets)"
+    },
+    {
+      "id": "dark-and-light-grounds-both",
+      "rule": "Dark and light grounds both appear"
+    },
+    {
+      "id": "every-scene-change-is-a",
+      "rule": "Every scene change is a ground sliding on top, never a cross-fade"
+    },
+    {
+      "id": "a-new-visual-every-1",
+      "rule": "A new visual every 1 to 2 seconds through the first 10 seconds"
+    },
+    {
+      "id": "no-keyword-and-caption-saying",
+      "rule": "No keyword and caption saying the same thing at once"
+    },
+    {
+      "id": "every-clip-runs-to-the",
+      "rule": "Every clip runs to the last frame of its scene (no empty tail)"
+    },
+    {
+      "id": "no-filled-box-behind-any",
+      "rule": "No filled box behind any text or icon"
+    },
+    {
+      "id": "one-font-only-plus-a",
+      "rule": "One font only, plus a monospace only for real code"
+    },
+    {
+      "id": "at-least-24-px-between",
+      "rule": "At least 24 px between any two elements"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

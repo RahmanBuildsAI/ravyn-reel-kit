@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>CFBundleName</key><string>ravyn</string>
+  <key>CFBundleDisplayName</key><string>ravyn</string>
+  <key>CFBundleIdentifier</key><string>app.ravyn.reelkit</string>
+  <key>CFBundleExecutable</key><string>ravyn</string>
+  <key>CFBundleIconFile</key><string>ravyn</string>
+  <key>CFBundlePackageType</key><string>APPL</string>
+  <key>CFBundleShortVersionString</key><string>2.0</string>
+  <key>CFBundleVersion</key><string>2.0</string>
+  <key>LSMinimumSystemVersion</key><string>10.13</string>
+  <key>NSHighResolutionCapable</key><true/>
+  <key>NSDocumentsFolderUsageDescription</key><string>ravyn opens your reels, scripts and recordings from the kit folder.</string>
+  <key>NSDesktopFolderUsageDescription</key><string>ravyn opens your reels, scripts and recordings from the kit folder.</string>
+  <key>NSDownloadsFolderUsageDescription</key><string>ravyn opens your reels, scripts and recordings from the kit folder.</string>
+  <key>NSAppleEventsUsageDescription</key><string>ravyn shows short messages and opens Terminal when you log in to your agent.</string>
+</dict>
+</plist>

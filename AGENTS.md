@@ -5,6 +5,8 @@ Aider and others). Claude Code reads `CLAUDE.md` instead; both files say the sam
 
 **Start here:** read `CLAUDE.md` in full. It holds the user's details, the always-rules, the
 reel loop and the map of this folder. Then read `rules/TASTE.md`. Those two files are the brain.
+Then read `rules/active.md` (written by ravyn > Rules): the style for new reels and which rules are
+switched on or off. A rule it lists as switched off is not applied.
 
 ## Skills without Claude Code
 
@@ -28,3 +30,4 @@ step, exactly as written, before doing anything else.
 4. Edit ravyn project files (`studio/projects/<id>.json`), never the compiled HTML.
 5. Run commands from `studio/` when a skill says so (the tools use paths relative to it).
 6. Long-running servers (`node ravyn/server.mjs`) run in the background.
+7. Never edit ravyn's own code (`studio/ravyn/`). An update replaces it, so your change would be lost, and everyone's ravyn must stay the same. A style's own look goes in its folder: `styles/<name>/look.json` (named shadows, e.g. `{ "shadows": { "stroke": "..." } }`, used as a clip's `shadow`) and `styles/<name>/look.css` (any other CSS); ravyn loads them with the style. If ravyn can't do something, say so plainly ("ravyn can't do X yet, so I did Y") instead of changing it; if you find a bug in ravyn, describe it for the user.

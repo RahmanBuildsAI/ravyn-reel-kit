@@ -5,7 +5,7 @@
 // verdicts (G good / X bad) and whether you passed each of Claude's fixes.
 // Pins show on the picture around their frame; every [data-notes-list] host lists the notes (the
 // review panel and the Notes drawer), a click jumps to the frame and flashes the pin.
-import { S, bus, api, setTime } from "/ui/state.js";
+import { S, bus, api, setTime , locked } from "/ui/state.js";
 import { $, $$, el, clamp, fmtClock, contextMenu } from "/ui/util.js";
 import * as N from "/lib/notes.mjs";
 
@@ -18,8 +18,8 @@ let pickArrow = false;             // the note box asked "where should it go?": 
 let rec = null;                    // the voice note being recorded
 
 export const notes = {
-  arm, disarm, load, save, goTo, next, open: (id) => { const n = find(id); if (n) { goTo(id); openBox(n, false); } },
-  doc: () => doc, verdictFor: (scene) => N.verdictFor(doc, scene), setVerdict, fixesToCheck, passFix, rejectFix,
+  arm, disarm, load, save, goTo, next, open: (id) => { if (locked()) return; const n = find(id); if (n) { goTo(id); openBox(n, false); } },
+  doc: () => doc, verdictFor: (scene) => N.verdictFor(doc, scene), setVerdict, fixesToCheck, passFix, rejectFix, toggleFixed, remove,
 };
 
 export function initNotes(actions) {
@@ -62,6 +62,7 @@ async function load() {
 }
 function save() {
   if (!doc || !S.project) return;
+  if (S.locked) { closeBox(); load(); return; }
   const id = S.project.id, body = { id, doc: JSON.parse(JSON.stringify(doc)) };
   saving = saving.then(() => api("/api/notes", body)).catch((e) => bus.emit("toast", { text: `notes not saved: ${e.message}`, bad: true }));
   publish();
@@ -79,7 +80,7 @@ function publish() {
 /* ---------------------------------------------------------------- note mode */
 function banner(text) { modeTag.hidden = !text; modeTag.textContent = text || ""; }
 function arm(kind = "spot") {
-  if (!S.project) return;
+  if (!S.project || locked()) return;
   actionsRef.pause();
   S.noteMode = kind === "arrow" ? "arrow" : "spot"; document.body.classList.add("notemode");
   banner(S.noteMode === "arrow" ? "ARROW NOTE · drag from the thing to where it should go · Esc to cancel" : "NOTE · click the spot, or drag a box around it · Esc to cancel");
@@ -281,6 +282,7 @@ function blobToB64(blob) { return new Promise((ok, bad) => { const r = new FileR
 
 /* ---------------------------------------------------------------- edits */
 function toggleFixed(n) {
+  if (locked()) return;
   const cur = find(n.id); if (!cur) return;
   cur.status = cur.status === "open" ? "fixed" : "open";
   cur.fix = cur.status === "fixed" ? { note: "marked fixed in the editor", at: new Date().toISOString() } : null;
@@ -289,7 +291,7 @@ function toggleFixed(n) {
   save();
 }
 function remove(n) {
-  if (!doc) return;
+  if (!doc || locked()) return;
   if (!confirm(`Delete note #${n.n} at ${N.clock(n.t)}?\n\n"${n.text}"`)) return;
   doc.notes = doc.notes.filter((x) => x.id !== n.id);
   if (focusId === n.id) focusId = null;
@@ -309,14 +311,15 @@ function next(dir) {
   if (n) goTo(n.id);
 }
 function setVerdict(scene, verdict) {
-  if (!S.project || !scene) return;
+  if (!S.project || !scene || locked()) return;
   const cur = N.verdictFor(doc, scene);
   N.setVerdict(ensureDoc(), scene, cur?.verdict === verdict ? null : verdict);
   save();
 }
 function fixesToCheck() { return (doc?.notes || []).filter((n) => n.status === "fixed" && !n.checked).sort((a, b) => a.t - b.t); }
-function passFix(id) { const n = find(id); if (!n) return; n.checked = true; n.modified = new Date().toISOString(); save(); }
+function passFix(id) { if (locked()) return; const n = find(id); if (!n) return; n.checked = true; n.modified = new Date().toISOString(); save(); }
 function rejectFix(id, said) {
+  if (locked()) return;
   const n = find(id); if (!n) return;
   n.history = [...(n.history || []), { fix: n.fix, rejected: new Date().toISOString(), said: said || null }];
   if (said) n.text = `${n.text}\nSTILL: ${said}`;

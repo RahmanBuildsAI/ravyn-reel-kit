@@ -1,0 +1,43 @@
+{
+  "style": "cursor",
+  "name": "CURSOR",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "every-claim-has-a-receipt",
+      "rule": "Every claim has a receipt on screen: the real page, app or terminal"
+    },
+    {
+      "id": "the-cursor-moves-in-every",
+      "rule": "The cursor moves in every screen scene, and it clicks or selects at least once"
+    },
+    {
+      "id": "at-least-one-blur-refocus",
+      "rule": "At least one blur-refocus, or one drawn outline with an arrow"
+    },
+    {
+      "id": "every-cut-to-your-face",
+      "rule": "Every cut to your face is a 1.3 to 1.0 punch"
+    },
+    {
+      "id": "text-stacks-alternate-serif-sans",
+      "rule": "Text stacks alternate serif, SANS, serif, SANS, each line on its word"
+    },
+    {
+      "id": "caption-box-is-1-to",
+      "rule": "Caption box is 1 to 3 words, hard cut, never animated"
+    },
+    {
+      "id": "hard-cuts-only-no-crossfades",
+      "rule": "Hard cuts only, no crossfades"
+    },
+    {
+      "id": "no-music-a-whoosh-on",
+      "rule": "No music, a whoosh on every cut, the low drone under the second half"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

@@ -17,6 +17,9 @@ import { existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, statS
 import { execFileSync, spawnSync } from "node:child_process";
 import { join, resolve, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+/* Python: on a Mac it is often only "python3"; PYTHON=... picks one by hand */
+const PY = process.env.PYTHON || (process.platform === "win32" ? "python" : ["python3", "python"].find((c) => { try { return spawnSync(c, ["--version"]).status === 0; } catch { return false; } }) || "python3");
+
 
 const STUDIO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const argv = process.argv.slice(2);
@@ -71,7 +74,7 @@ const wordsJs = join(DIR, "words.js");
 step("words", () => {
   if (!fresh(wordsJs)) return { note: "exists" };
   const model = flag("--model", "small.en");
-  const r = spawnSync("python", [join(STUDIO, "tools", "words.py"), wav, model], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnSync(PY, [join(STUDIO, "tools", "words.py"), wav, model], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) {
     console.log(`\n  Whisper failed. Install it once with:  pip install openai-whisper\n  ${String(r.stderr || "").trim().split("\n").slice(-3).join("\n  ")}`);
     process.exit(1);

@@ -1,0 +1,31 @@
+{
+  "style": "window",
+  "name": "WINDOW",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "all-three-scene-types-are",
+      "rule": "All three scene types are in the reel"
+    },
+    {
+      "id": "no-type-runs-more-than",
+      "rule": "No type runs more than 4 scenes in a row"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    },
+    {
+      "id": "every-scene-change-is-the",
+      "rule": "Every scene change is the window moving, not a preset transition"
+    },
+    {
+      "id": "every-screenshot-or-recording-is",
+      "rule": "Every screenshot or recording is slowly moving"
+    },
+    {
+      "id": "captions-match-the-voice-word",
+      "rule": "Captions match the voice word for word"
+    }
+  ]
+}

@@ -49,15 +49,44 @@ export function listProjects() {
 }
 export function loadProject(id) {
   const p = JSON.parse(readFileSync(projectPath(id), "utf8"));
-  return M.normalize(p);
+  return attachLook(M.normalize(p));   // the style's current look, also for reels saved before it existed
 }
 /* source: "build" (cut.mjs and every script, the default) keeps the project as built as the base
    and re-applies your hand edits on top (lib/edits.mjs); "editor" (the editor UI) records your edits as
    the diff from that base; "create" (a fresh project from the ingest) does neither. */
+/* An animated reel keeps its sound effects. A rebuild (a cut run by the agent or by hand) that
+   would drop most of them is refused, so no board, note or agent can quietly strip them again.
+   Before Finish a reel has no effects yet, so nothing is blocked then. To remove sounds on purpose,
+   delete them in ravyn, or run the cut once with --drop-sounds (node assets/rNN/cut.mjs --drop-sounds). */
+const effectsOf = (p) => { const a = (p?.clips || []).filter((c) => c.type === "audio"); const voice = a.reduce((m, c) => (!m || c.duration > m.duration ? c : m), null); return a.filter((c) => c !== voice).length; };
+function animated(p) {
+  try { const w = JSON.parse(readFileSync(join(PROJECTS, "wizard", `r${String(p.reel).padStart(2, "0")}.json`), "utf8")); return !!w.built; }
+  catch { return true; }   // not made in the wizard: treat its sounds as finished work
+}
+function guardSounds(p, file) {
+  if (process.argv.includes("--drop-sounds") || process.env.RAVYN_ALLOW_SOUND_DROP === "1" || !existsSync(file)) return;
+  let old; try { old = JSON.parse(readFileSync(file, "utf8")); } catch { return; }
+  const before = effectsOf(old), after = effectsOf(p);
+  if (before >= 5 && after < before * 0.5 && animated(p))
+    throw new Error(`refused: this reel is finished and has ${before} sound effects, and this build would leave ${after}. Finished reels keep their sounds: turn the effects back on in the cut (any sound switch must stay on), or, only if the user asked to remove them, run the cut once with --drop-sounds (or delete them in ravyn).`);
+}
+/* the reel's style can bring its own look: styles/<style>/look.json ({ "shadows": { name: css } })
+   and styles/<style>/look.css. Attached to the reel on every save, so the editor, the board and the
+   render all use it. No look files: no look (a style switch never keeps the old one). */
+export function attachLook(p) {
+  const dir = join(REELS, "..", "styles", String(p.style || "").replace(/[^\w-]/g, ""));
+  let look = null;
+  try { if (p.style && existsSync(join(dir, "look.json"))) look = { ...(look || {}), ...JSON.parse(readFileSync(join(dir, "look.json"), "utf8")) }; } catch (e) { console.warn(`styles/${p.style}/look.json: ${e.message}`); }
+  try { if (p.style && existsSync(join(dir, "look.css"))) look = { ...(look || {}), css: readFileSync(join(dir, "look.css"), "utf8").slice(0, 40000) }; } catch {}
+  if (look) p.look = { shadows: look.shadows || {}, css: look.css || "" }; else delete p.look;
+  return p;
+}
 export function saveProject(p, { history = true, source = "build", quiet = false } = {}) {
   if (!p || !isSafeId(p.id)) throw new Error("project needs a safe id");
+  attachLook(p);
   const file = projectPath(p.id);
   if (source === "build") {
+    guardSounds(p, file);
     writeJson(editsBasePath(p.id), p);
     const edits = loadEdits(p.id).edits;
     if (edits.length) {
@@ -219,6 +248,24 @@ export function proxyPathFor(src) {
 }
 export const proxyUrl = (abs) => "/proxy/" + basename(abs);
 /* every video file a project plays: plain video clips, the facecam block and its matte */
+/* every media file a project uses (clips, groups, facecam, audio, anything with a "src"), with a
+   version = size + last change. The editor puts it in each media link (?v=), so a file replaced
+   under the same name shows the new picture or sound instead of the browser's old copy. */
+export function mediaVersions(p) {
+  const out = {}, seen = new Set();
+  const walk = (o) => {
+    if (!o || typeof o !== "object") return;
+    if (Array.isArray(o)) return o.forEach(walk);
+    if (typeof o.src === "string" && !seen.has(o.src)) {
+      seen.add(o.src);
+      const abs = srcToPath(o.src);
+      try { const st = abs && statSync(abs); if (st && st.isFile()) out[o.src] = `${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}`; } catch {}
+    }
+    for (const v of Object.values(o)) if (v && typeof v === "object") walk(v);
+  };
+  walk(p.clips || []); walk(p.audio || []); walk(p.blocks || []);
+  return out;
+}
 export function videoSrcs(p) {
   const out = new Set();
   for (const c of p.clips || []) { if (c.type === "video" || c.type === "facecam") { if (c.src) out.add(c.src); } }
@@ -426,6 +473,15 @@ ${frames}
 </div>
 </body></html>
 `;
+  try {
+    if (existsSync(file)) {
+      const hist = join(REELS, "boards", "history"); mkdirSync(hist, { recursive: true });
+      const when = new Date(statSync(file).mtimeMs).toISOString().slice(0, 16).replace(/[:T]/g, "-");
+      copyFileSync(file, join(hist, `BOARD-${p.id}-${when}.html`));
+      const mine = readdirSync(hist).filter((f) => f.startsWith(`BOARD-${p.id}-`)).sort();
+      while (mine.length > 10) unlinkSync(join(hist, mine.shift()));
+    }
+  } catch {}
   writeFileSync(file, html);
   return { file: toPosix(file), name, frames: files.length, url: `/reels/boards/${name}` };
 }

@@ -1,0 +1,21 @@
+{
+  "about": "King rules: the craft floor every reel gets, whatever the style. Switch any of them off in ravyn > Rules. Your own taste (rules/TASTE.md) beats all of these.",
+  "rules": [
+    { "id": "board-first", "group": "Process", "rule": "Board before build: one still frame per scene, approved, before anything is animated.", "why": "A note on a still takes a minute. A note on a render takes an hour." },
+    { "id": "test-render", "group": "Process", "rule": "Render a 3-second test of the hardest moment before the full render.", "why": "Most render problems show up in 3 seconds. A full render that fails wastes the whole wait." },
+    { "id": "intro-moment", "group": "Picture", "rule": "The first 3 seconds have a designed moment, not a static title.", "why": "People decide to stay or swipe in the first second." },
+    { "id": "media-over-text", "group": "Picture", "rule": "Show the real thing: every named app gets real footage of the action, every named brand its real logo.", "why": "Real footage is proof. A text card is a claim." },
+    { "id": "screens-full-frame", "group": "Picture", "rule": "Screen recordings fill the frame and slowly push in. No phone or laptop mockups around them.", "why": "A mockup shrinks the thing people came to see." },
+    { "id": "calm-motion", "group": "Motion", "rule": "Calm, eased motion with one focus at a time: elements overshoot in, blur while fast, and leave moving. Nothing fade-only.", "why": "Two things moving at once and the eye does not know where to look." },
+    { "id": "sync", "group": "Motion", "rule": "Every visual lands on its word, up to 0.1 s early. Spot-check five words.", "why": "Late visuals feel cheap even when nobody can say why." },
+    { "id": "cut-on-speech", "group": "Motion", "rule": "Every scene change lands on a jump cut, a sentence end or a silence.", "why": "A cut in the middle of a word feels like a glitch." },
+    { "id": "no-black-frames", "group": "Picture", "rule": "No black or empty frame between cuts. Scrub the frame before and after every cut in the test render.", "why": "A cut can round to a frame where nothing is on screen, and one black frame looks broken." },
+    { "id": "safe-zone", "group": "Picture", "rule": "Nothing the viewer reads sits below y 1700 on the 1080 x 1920 frame.", "why": "Instagram and TikTok put their buttons and caption there." },
+    { "id": "readable", "group": "Text", "rule": "Every text is readable against what is behind it, stays on screen at least 0.8 s, and never repeats the caption.", "why": "Text nobody can read is noise." },
+    { "id": "vo-tight", "group": "Voice", "rule": "Voice lines run back to back: cut every pause down to about 0.1 s.", "why": "Dead air is where people swipe." },
+    { "id": "vo-no-stretch", "group": "Voice", "rule": "Never speed up or slow down the voice to fit. Cut gaps instead.", "why": "Stretched voice sounds robotic, even at 2 percent." },
+    { "id": "sound-discipline", "group": "Sound", "rule": "A soft sound on every visual event. No generic sound used more than 8 times, no hero sound twice. The voice is always loudest.", "why": "Sound sells motion, but the same click 20 times becomes wallpaper." },
+    { "id": "cover-grid", "group": "Posting", "rule": "On the cover, keep the title and face inside y 240 to 1680.", "why": "The Instagram profile grid crops the top and bottom of every cover." },
+    { "id": "no-em-dash", "group": "Text", "rule": "No em dashes in on-screen text, captions or post copy.", "why": "Short sentences read faster on a phone." }
+  ]
+}

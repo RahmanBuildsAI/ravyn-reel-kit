@@ -1,5 +1,7 @@
 # Setup (Windows)
 
+On a Mac? See `docs/SETUP-MAC.md`.
+
 About 20 minutes, once. You install five free things, then open this folder in Claude Code.
 Already use Claude Code? Skip to **Step 6**.
 

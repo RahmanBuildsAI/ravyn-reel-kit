@@ -138,6 +138,11 @@ contrast), keep the kit's rule and say so in one line in the style.
 Adding a style never changes another style. Do not edit `styles/window/STYLE.md` or any other
 style because the new one "does it better". Each style stays buildable on its own.
 
+Then give the style its switches: in `studio/`, run `node tools/style-rules.mjs <name>`. It turns
+the checklist into `styles/<name>/rules.json`, so the style and its rules show up in ravyn > Rules.
+If the look needs a shadow or CSS that ravyn doesn't have, write it to `styles/<name>/look.json`
+(`{ "shadows": { "<name>": "<text-shadow css>" } }`) or `styles/<name>/look.css`, never into ravyn's code.
+
 ## 7. Report to the user
 
 In short plain sentences:

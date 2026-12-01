@@ -52,6 +52,12 @@ first.
 `ravyn/build-template.mjs` is the window style's build. For any other style, start from the
 same template and replace the layout blocks with that style's numbers.
 
+A style that needs a look ravyn doesn't have (a caption outline, a special shadow, extra CSS) puts it
+in its own folder, never in ravyn's code (`studio/ravyn/` is off-limits): `styles/<name>/look.json`
+holds named shadows (`{ "shadows": { "stroke": "<text-shadow css>" } }`, then use `shadow: "stroke"`
+on a clip) and `styles/<name>/look.css` holds any other CSS. Ravyn attaches them to the reel
+whenever it loads or saves it.
+
 ## Step 3. Gather real media before planning
 
 Media over text, every beat. In order of preference:

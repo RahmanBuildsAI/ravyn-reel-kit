@@ -2,3 +2,10 @@
 # reference videos and their measurements stay on your machine
 breakdowns/*
 !breakdowns/README.md
+
+# your rule switches, written by ravyn > Rules (rebuilt on first start)
+rules/switches.json
+rules/active.md
+
+# an update or a rebuild moves a running ravyn.exe aside; it is deleted on the next start
+ravyn.old.exe

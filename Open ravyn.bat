@@ -30,7 +30,14 @@ echo   Starting ravyn. Your browser opens in a moment.
 echo   Keep this window open while you edit. Close it to stop ravyn.
 echo.
 start "" /min cmd /c "ping -n 3 127.0.0.1 >nul & start http://localhost:3140"
+:serve
 node ravyn\server.mjs
+rem 75 = ravyn updated itself: start the new version
+if %errorlevel%==75 (
+  echo.
+  echo   ravyn updated. Starting the new version...
+  goto serve
+)
 
 echo.
 echo   ravyn stopped.

@@ -1,0 +1,51 @@
+{
+  "style": "orbit",
+  "name": "ORBIT",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "the-orbit-is-on-screen",
+      "rule": "The orbit is on screen from the promise to the call to action"
+    },
+    {
+      "id": "no-word-on-any-body",
+      "rule": "No word on any body, only numerals"
+    },
+    {
+      "id": "every-sentence-boundary-has-a",
+      "rule": "Every sentence boundary has a visible change"
+    },
+    {
+      "id": "captions-show-4-to-5",
+      "rule": "Captions show 4 to 5 words at a time, never a full sentence"
+    },
+    {
+      "id": "no-caption-repeats-an-on",
+      "rule": "No caption repeats an on-screen label"
+    },
+    {
+      "id": "every-image-is-a-real",
+      "rule": "Every image is a real capture you checked by eye"
+    },
+    {
+      "id": "everything-held-over-2-seconds",
+      "rule": "Everything held over 2 seconds is slowly growing"
+    },
+    {
+      "id": "ground-changes-are-refocuses-never",
+      "rule": "Ground changes are refocuses, never a cut to black"
+    },
+    {
+      "id": "no-music-bed-effects-between",
+      "rule": "No music bed; effects between 0.09 and 0.34"
+    },
+    {
+      "id": "frames-pulled-from-the-final",
+      "rule": "Frames pulled from the final render look right"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

@@ -30,14 +30,21 @@ const snap = () => JSON.stringify(S.project);
 export function setProject(p, extras = {}) {
   S.project = p ? M.normalize(p) : null;
   S.proxies = extras.proxies || {};
+  S.versions = extras.versions || {};   // each media file's size + change time, put in its link (?v=)
   S.sel.clear(); S.undo = []; S.redo = []; S.dirty = false; S.saveState = p ? "saved" : "idle";
   S.t = 0;
   bus.emit("project", { reason: "load" });
   bus.emit("selection"); bus.emit("time"); bus.emit("save");
 }
 /* one undoable edit: fn(project) mutates in place */
+/* while your agent rebuilds this reel, edits are paused (they would be wiped by the rebuild) */
+export function locked() {
+  if (!S.locked) return false;
+  bus.emit("toast", { text: "Paused while your agent rebuilds this reel. Watch and play all you like; edits and notes open again when it's done." });
+  return true;
+}
 export function commit(label, fn) {
-  if (!S.project) return;
+  if (!S.project || locked()) return;
   const before = snap();
   let r;
   try { r = fn(S.project); } catch (e) { console.error(label, e); bus.emit("toast", { text: String(e.message || e), bad: true }); return; }
@@ -50,10 +57,11 @@ export function commit(label, fn) {
   return r;
 }
 let liveBefore = null;
-export function beginLive() { if (!S.project || liveBefore != null) return; liveBefore = snap(); }
-export function live(fn, reason = "live") { if (!S.project) return; try { fn(S.project); } catch (e) { console.error(e); } M.normalizeGroups(S.project); bus.emit("project", { reason, live: true }); }
+export function beginLive() { if (!S.project || liveBefore != null || S.locked) return; liveBefore = snap(); }
+export function live(fn, reason = "live") { if (!S.project || S.locked) return; try { fn(S.project); } catch (e) { console.error(e); } M.normalizeGroups(S.project); bus.emit("project", { reason, live: true }); }
 export function endLive(label = "edit") {
   if (liveBefore == null) return;
+  if (S.locked) { cancelLive(); return; }   // the lock came on mid-drag: put it back
   const before = liveBefore; liveBefore = null;
   if (before !== snap()) { push(before); markDirty(); }
   bus.emit("project", { reason: label });
@@ -61,12 +69,12 @@ export function endLive(label = "edit") {
 export function cancelLive() { if (liveBefore == null) return; S.project = M.normalize(JSON.parse(liveBefore)); liveBefore = null; bus.emit("project", { reason: "cancel" }); }
 function push(before) { S.undo.push(before); if (S.undo.length > 200) S.undo.shift(); S.redo = []; }
 export function undo() {
-  if (!S.undo.length) return;
+  if (!S.undo.length || locked()) return;
   S.redo.push(snap()); S.project = M.normalize(JSON.parse(S.undo.pop()));
   pruneSelection(); if (S.scope && !M.clipById(S.project, S.scope)) S.scope = null; markDirty(); bus.emit("project", { reason: "undo" }); bus.emit("selection");
 }
 export function redo() {
-  if (!S.redo.length) return;
+  if (!S.redo.length || locked()) return;
   S.undo.push(snap()); S.project = M.normalize(JSON.parse(S.redo.pop()));
   pruneSelection(); if (S.scope && !M.clipById(S.project, S.scope)) S.scope = null; markDirty(); bus.emit("project", { reason: "redo" }); bus.emit("selection");
 }

@@ -1,0 +1,75 @@
+{
+  "style": "world",
+  "name": "WORLD",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "the-hook-is-about-the",
+      "rule": "The hook is about the subject; your part is one beat in the back half"
+    },
+    {
+      "id": "every-3d-scene-is-built",
+      "rule": "Every 3D scene is built from the topic's real things"
+    },
+    {
+      "id": "every-fact-and-year-on",
+      "rule": "Every fact and year on screen comes from the script's sources"
+    },
+    {
+      "id": "the-same-world-returns-under",
+      "rule": "The same world returns under at least three different lights"
+    },
+    {
+      "id": "at-least-one-later-beat",
+      "rule": "At least one later beat pays off an earlier frame"
+    },
+    {
+      "id": "the-intro-is-10-to",
+      "rule": "The intro is 10 to 12 s, faceless, moving on frame 0, a big change every 2 to 3 s"
+    },
+    {
+      "id": "the-hook-reads-with-the",
+      "rule": "The hook reads with the sound off; the mark lands on its word"
+    },
+    {
+      "id": "all-three-scene-types-are",
+      "rule": "All three scene types are used; kinetic type appears at most twice"
+    },
+    {
+      "id": "a-still-at-0-65",
+      "rule": "A still at 0.65 of every span shows no camera inside walls or props"
+    },
+    {
+      "id": "gtao-is-off-in-every",
+      "rule": "GTAO is off in every open-sky shot"
+    },
+    {
+      "id": "the-music-s-quiet-open",
+      "rule": "The music's quiet open, break and outro land on the story's turns"
+    },
+    {
+      "id": "the-track-starts-on-its",
+      "rule": "The track starts on its first sound, stretched no more than about 3%, ducked under the voice"
+    },
+    {
+      "id": "every-visual-event-has-a",
+      "rule": "Every visual event has a sound; no single sound used more than 8 times"
+    },
+    {
+      "id": "any-traced-logo-is-one",
+      "rule": "Any traced logo is one you have permission to use"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    },
+    {
+      "id": "zero-long-dashes-anywhere-on",
+      "rule": "Zero long dashes anywhere on screen"
+    },
+    {
+      "id": "frames-pulled-from-the-final",
+      "rule": "Frames pulled from the final render look right (the preview is not the render)"
+    }
+  ]
+}

@@ -2,7 +2,7 @@
 // overlay, hit-tests clips from the model geometry, and handles move / resize / rotate /
 // in-place text editing. The iframe itself is built by the compiler (stage.html).
 import { S, M, bus, commit, beginLive, live, endLive, select, selected, primary, setTime } from "/ui/state.js";
-import { $, el, corners, hit, rot, clamp, r3, contextMenu } from "/ui/util.js";
+import { $, el, corners, hit, rot, clamp, r3, contextMenu, mediaUrl } from "/ui/util.js";
 
 const wrap = $("#stageWrap"), frame = $("#stage"), overlay = $("#overlay"), viewport = $("#viewport"), editor = $("#textEditor");
 const NS = "http://www.w3.org/2000/svg";
@@ -112,14 +112,16 @@ function fit() {
   draw();
 }
 function srcMap() {
-  const m = {}; if (!S.useProxy) return m;
-  for (const [src, url] of Object.entries(S.proxies || {})) m[src] = url;
+  const m = {};
+  // every original file carries its version, so a file replaced under the same name loads fresh
+  for (const [src, v] of Object.entries(S.versions || {})) m[src] = mediaUrl(src) + "?v=" + v;
+  if (S.useProxy) for (const [src, url] of Object.entries(S.proxies || {})) m[src] = url;   // proxies are named by content already
   return m;
 }
 function mount(force, o = {}) {
   const P = override || S.project;
   if (!ready || !P) return;
-  const sig = JSON.stringify([P, S.useProxy ? S.proxies : null]);
+  const sig = JSON.stringify([P, S.useProxy ? S.proxies : null, S.versions]);
   if (!force && sig === mountedSig) return;
   mountedSig = sig;
   try { frame.contentWindow.__stage.mount(P, { srcMap: srcMap() }); } catch (e) { console.error("mount", e); }

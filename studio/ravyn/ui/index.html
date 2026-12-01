@@ -4,6 +4,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <link rel="icon" href="/ui/ravyn.svg" type="image/svg+xml"/>
 <link rel="stylesheet" href="/ui/style.css"/>
+<link rel="stylesheet" href="/ui/theme-glass.css"/>
 </head>
 <body>
 <!-- The layout: a rail on the left opens one drawer at a time, the
@@ -11,10 +12,14 @@
      shows the essentials, the timeline is short and calm. Ctrl+/ opens the command box. -->
 <header id="top">
   <div class="brand"><img src="/ui/ravyn.svg" alt=""/>ravyn</div>
+  <button id="reelTitle" class="v3only" title="Switch to another reel"><img id="reelPic" alt="" hidden/><span class="rt-txt"><small id="reelNo">YOUR REEL</small><b id="reelName">No reel open</b></span><i>▾</i></button>
+  <button id="btnNewReel" class="v3only" title="Start a new reel: from your script, an idea, or a topic">+ New reel</button>
+  <div id="reelMenu" class="v3menu" hidden></div>
+  <div id="stepsBar" class="v3only"></div>
   <select id="projectPick" title="Open a project"><option value="">open a project</option></select>
   <button id="btnNew" class="quiet" title="New project from a reel's ingest">New</button>
   <span id="saveState" class="save-state">no project</span>
-  <div id="modeSwitch" title="E flips between them"><button data-mode="review">Review</button><button data-mode="edit">Edit</button></div>
+  <div id="modeSwitch" title="E flips between them"><button data-mode="review">← Simple view</button><button data-mode="edit">Advanced editor</button></div>
   <span class="spacer"></span>
   <button id="paletteBox" class="palette-box" title="Ctrl+/ · type what you want to do">Ctrl+/ &nbsp;do anything: split, add text, render …</button>
   <span class="spacer"></span>
@@ -29,12 +34,19 @@
     </div>
   </details>
   <button id="btnLog" class="quiet" title="Job log">Log</button>
+  <button id="btnWizard" class="sheen" title="Topic to render, one step at a time">+ New reel</button>
+  <button id="btnRules" class="quiet" title="Your style and the rules your agent follows">Rules</button>
+  <button id="btnSetup" class="quiet" title="Is everything installed?">Setup</button>
   <button id="btnHelp" class="quiet" title="Where things are, and every key">?</button>
+  <button id="btnNext" class="primary v3only">Next</button>
+  <button id="btnGear" class="v3only" title="Settings and tools">⚙</button>
+  <div id="gearMenu" class="v3menu" hidden></div>
 </header>
 
 <main id="ws">
   <!-- the rail -->
   <nav id="rail">
+    <button data-drawer="agent" title="Ask your AI agent for an edit"><svg viewBox="0 0 24 24"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/></svg><span>Agent</span><b id="agentDot" class="rbadge" hidden>…</b></button>
     <button data-drawer="media" title="Your media (assets, sounds, your SFX library)"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 15l5-5 4 4 3-3 6 6"/></svg><span>Media</span></button>
     <button data-drawer="add" title="Text, shapes, labels, numbers"><svg viewBox="0 0 24 24"><path d="M5 6h14M12 6v13M8 19h8"/></svg><span>Text</span></button>
     <button data-drawer="captions" title="Captions from the VO words"><svg viewBox="0 0 24 24"><rect x="3" y="14" width="18" height="6" rx="1"/><path d="M6 17h4M12 17h6"/></svg><span>Captions</span></button>
@@ -128,6 +140,19 @@
       <div class="notelist" data-notes-list></div>
       <p class="hint">Click a note to jump to its frame. Double-click to edit. Notes save to projects/notes/&lt;id&gt;.json and never touch the edit or its undo.</p>
     </div>
+    <div class="dpane" data-pane="agent" hidden>
+     <div id="agentBox">
+      <div class="row ag-head"><b class="ag-title">Agent</b><span id="agentFor" class="dim">no project open</span><span class="spacer"></span><span id="agentState" class="dim"></span><button id="agentPop" class="quiet" title="Open the agent in a big window you can resize">&#10530;</button></div>
+      <div id="agentPresets" class="bigbtns ag-presets"></div>
+      <div id="agentLog" class="ag-log"></div>
+      <div class="ag-input">
+        <textarea id="agentInput" rows="3" placeholder="Tell it what to change, in your own words. e.g. make the hook text bigger"></textarea>
+        <div class="row" id="agentCustomRow" hidden><input id="agentCustom" type="text" placeholder="the command that starts your agent, e.g. myagent -p" title="ravyn runs this in your kit folder and sends your request on stdin"/><button id="agentCustomSave">Save</button></div>
+        <div class="row"><select id="agentPick" title="which agent does the work"></select><span class="spacer"></span><button id="agentNew" class="quiet" title="start a fresh conversation">New chat</button><button id="agentStop" class="danger" hidden>Stop</button><button id="agentNow" hidden title="stop what your agent is doing and send this instead">Stop and send now</button><button id="agentSend" class="primary">Send</button></div>
+      </div>
+      <p class="hint ag-hint">Your agent works in the background on your own account and follows your rules. The reel reloads by itself when it changes. Enter sends, Shift+Enter is a new line.</p>
+     </div>
+    </div>
   </aside>
 
   <!-- the picture -->
@@ -136,6 +161,7 @@
       <div id="stageWrap">
         <iframe id="stage" src="/stage.html" title="stage"></iframe>
         <video id="renderVideo" hidden playsinline preload="auto"></video>
+        <img id="boardStill" hidden alt=""/>
         <div id="safezone" hidden></div>
         <div id="igOverlay" hidden><svg viewBox="0 0 1080 1920" width="1080" height="1920" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
           <!-- a local preview of the Instagram Reels chrome (no counts): what a viewer's screen covers -->
@@ -258,7 +284,9 @@
 
   <!-- the card: essentials first, the rest behind arrows -->
   <!-- review mode: the scene you are on, Claude's fixes to check, your hand edits, the notes -->
+  <div id="rvResizer" title="drag to make this panel wider or narrower"></div>
   <aside id="reviewSide">
+    <div class="rv-tabs"><button data-tab="notes">Notes <b id="rvTabNotesN" hidden></b></button><button id="rvTabAgent" data-tab="agent">Agent <i></i></button></div>
     <div id="rvScene" class="rvCard"></div>
     <button id="rvCheckStart" hidden></button>
     <div id="rvCheck" class="rvCard" hidden></div>
@@ -266,6 +294,8 @@
     <div class="dhead"><b>Notes</b><span class="dim" data-notes-count></span><span class="spacer"></span><select data-notes-filter title="which notes to list"><option value="open">to do</option><option value="all">all</option></select></div>
     <div class="row"><button class="primary" data-notes-arm="spot" title="then click the spot on the picture, or drag a box (N)">+ Note</button><button data-notes-arm="arrow" title="drag from the thing to where it should go (Shift+N)">&#10132; Arrow note</button></div>
     <div class="notelist" data-notes-list></div>
+    <div id="rvNotes" class="rvn"></div>
+    <div id="rvAgent"></div>
   </aside>
 
   <aside id="right">
@@ -298,12 +328,53 @@
   </form>
 </dialog>
 
+<dialog id="dlgSetup">
+  <form method="dialog">
+    <h3 id="setupTitle">Setup check</h3>
+    <div id="setupList" class="setup-list"></div>
+    <menu><button type="button" id="setupAgain" class="quiet">Check again</button><button value="ok" class="primary">Continue</button></menu>
+  </form>
+</dialog>
+
+<dialog id="dlgWizard">
+  <div class="rl-head"><button id="wzHome" class="quiet" title="all your reels">&#8592;</button><h3 id="wzTitle">New reel</h3><span class="spacer"></span><button id="wzClose" class="quiet" title="close (your progress is saved)">&#10005;</button></div>
+  <div class="rl-body">
+    <div id="wzSteps" class="wz-steps"></div>
+    <div id="wzBody" class="wz-body"></div>
+  </div>
+</dialog>
+
+<dialog id="dlgRules">
+  <div class="rl-head"><h3>Rules</h3><span class="dim">What your agent follows on every reel. Your taste (rules/TASTE.md) always wins.</span></div>
+  <div class="rl-body">
+    <div class="rl-left"><div class="rl-label">Style for new reels</div><div id="rlStyles" class="rl-styles"></div></div>
+    <div id="rlRules" class="rl-rules"></div>
+  </div>
+  <div class="rl-foot"><span id="rlCount" class="dim"></span><button id="rlAllOn" class="quiet">Turn all on</button><span class="spacer"></span><button id="rlCancel" class="quiet">Cancel</button><button id="rlSave" class="primary">Save</button></div>
+</dialog>
+
+<dialog id="dlgRender">
+  <h3>Render your video</h3>
+  <p class="dim">It keeps rendering if you close this. The file lands in your renders folder.</p>
+  <label class="rd-opt"><input type="radio" name="rd" value="test" checked/><span><b>Test 3 seconds first</b> <em>recommended</em><br/><small>from where the playhead is now. Catches problems in seconds.</small></span></label>
+  <label class="rd-opt"><input type="radio" name="rd" value="whole"/><span><b>The whole video</b><br/><small>full quality, ready to post</small></span></label>
+  <menu><button id="rdCancel" class="quiet">Cancel</button><button id="rdGo" class="primary">Start</button></menu>
+</dialog>
+
+<dialog id="dlgPick">
+  <h3>Which agent should ravyn use?</h3>
+  <div id="pickCount" class="dim"></div>
+  <div id="pickList" class="pick-list"></div>
+  <menu><button id="pickOk" class="primary">Use it</button></menu>
+</dialog>
+
 <dialog id="dlgHelp">
   <div class="help">
     <h3>Where things are</h3>
     <table>
-      <tr><td>Review mode</td><td>the default: the picture, a scene strip, and a side panel with the scene you are on (good / not right), Claude's fixes to check (before / after), your hand edits and the notes. Clicking the picture does nothing but notes; E opens the full editor. Anything you move or retype in Edit mode is kept through Claude's rebuilds.</td></tr>
-      <tr><td>The rail</td><td>left edge: Media, Text, Captions, Sound, Blocks, Scenes. One click opens a drawer, Esc or the same click closes it.</td></tr>
+      <tr><td>Review mode</td><td>the default: the picture, a scene strip, and a side panel with the scene you are on (good / not right), the agent's fixes to check (before / after), your hand edits and the notes. Clicking the picture does nothing but notes; E opens the full editor. Anything you move or retype in Edit mode is kept through the agent's rebuilds.</td></tr>
+      <tr><td>Agent</td><td>top of the rail: ask your AI agent for an edit in plain words, or press a button (apply my notes, check it, test render). It works in the background and the reel reloads when it is done. Setup (top bar) shows what is installed.</td></tr>
+      <tr><td>The rail</td><td>left edge: Agent, Media, Text, Captions, Sound, Blocks, Scenes. One click opens a drawer, Esc or the same click closes it.</td></tr>
       <tr><td>The picture</td><td>click to select, drag to move, corners to resize, the round handle to rotate, double-click text to type. A small toolbar appears on what you select. Right-click for more.</td></tr>
       <tr><td>The card</td><td>right side: the essentials of the selected clip. The arrows below open keyframes, effects, media and the rest. The diamond next to a value keys it at the playhead.</td></tr>
       <tr><td>The timeline</td><td>bottom: selection and razor tools, split, marker, fit. Everything else (snap, fold, tracks, zoom) is under "more". Right-click a clip for its menu.</td></tr>

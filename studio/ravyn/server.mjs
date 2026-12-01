@@ -8,19 +8,28 @@
 import http from "node:http";
 import { existsSync, readFileSync, statSync, createReadStream, readdirSync, watch, writeFileSync, mkdirSync, unlinkSync } from "node:fs";
 import { join, extname, resolve, normalize } from "node:path";
-import { execSync, spawn, execFileSync } from "node:child_process";
+import { execSync, spawn, execFileSync, spawnSync } from "node:child_process";
 import { networkInterfaces } from "node:os";
 import { createInterface } from "node:readline";
 import * as M from "./lib/model.mjs";
 import { families } from "./lib/fonts.mjs";
 import * as O from "./lib/node-ops.mjs";
+import * as A from "./lib/agent.mjs";
+import { setupCheck } from "./lib/setup-check.mjs";
+import * as R from "./lib/rules.mjs";
+import * as W from "./lib/wizard.mjs";
+import * as TH from "./lib/thumbs.mjs";
+import * as U from "./lib/update.mjs";
+/* Python: on a Mac it is often only "python3"; PYTHON=... picks one by hand */
+const PY = process.env.PYTHON || (process.platform === "win32" ? "python" : ["python3", "python"].find((c) => { try { return spawnSync(c, ["--version"]).status === 0; } catch { return false; } }) || "python3");
+
 
 const ARGS = process.argv.slice(2);
 const PORT = +(ARGS.find((a) => /^\d+$/.test(a)) || process.env.RAVYN_PORT || 3140);
 const LAN = ARGS.includes("--lan");
 const UI = join(O.TOOL, "ui");
 const LIB = join(O.TOOL, "lib");
-const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".flac": "audio/flac", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8" };
+const MIME = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".css": "text/css; charset=utf-8", ".json": "application/json; charset=utf-8", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp", ".mp4": "video/mp4", ".m4v": "video/mp4", ".webm": "video/webm", ".mov": "video/quicktime", ".mp3": "audio/mpeg", ".wav": "audio/wav", ".m4a": "audio/mp4", ".ogg": "audio/ogg", ".flac": "audio/flac", ".woff2": "font/woff2", ".woff": "font/woff", ".ttf": "font/ttf", ".txt": "text/plain; charset=utf-8", ".md": "text/plain; charset=utf-8" };
 
 /* ------------------------------------------------------------------ SSE */
 const clients = new Set();
@@ -33,10 +42,15 @@ const log = (job, text) => broadcast("log", { job, text });
 /* ------------------------------------------------------------------ helpers */
 function json(res, code, obj) { const b = JSON.stringify(obj); res.writeHead(code, { "Content-Type": "application/json; charset=utf-8", "Content-Length": Buffer.byteLength(b), "Cache-Control": "no-store" }); res.end(b); }
 function readBody(req) { return new Promise((ok, bad) => { const chunks = []; let n = 0; req.on("data", (c) => { n += c.length; if (n > 80e6) { bad(new Error("body too large")); req.destroy(); } chunks.push(c); }); req.on("end", () => { try { ok(chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {}); } catch (e) { bad(e); } }); req.on("error", bad); }); }
-function serveFile(req, res, abs, { cache = false } = {}) {
+function serveFile(req, res, abs, { cache = false, revalidate = false } = {}) {
   if (!existsSync(abs) || !statSync(abs).isFile()) { res.writeHead(404); return res.end("not found"); }
   const st = statSync(abs); const type = MIME[extname(abs).toLowerCase()] || "application/octet-stream";
-  const headers = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": cache ? "public, max-age=3600" : "no-store", "Last-Modified": st.mtime.toUTCString() };
+  // revalidate: your own media can be replaced under the same name, so the browser asks every time
+  // (cheap: an unchanged file answers 304 with no body). cache: files whose name changes with their
+  // content (proxies, the SFX pack) can be kept for an hour.
+  const etag = `W/"${st.size.toString(36)}-${Math.round(st.mtimeMs).toString(36)}"`;
+  const headers = { "Content-Type": type, "Accept-Ranges": "bytes", "Cache-Control": revalidate ? "no-cache" : cache ? "public, max-age=3600" : "no-store", "Last-Modified": st.mtime.toUTCString(), ETag: etag };
+  if (revalidate && req.headers["if-none-match"] === etag) { res.writeHead(304, { ETag: etag, "Cache-Control": "no-cache" }); return res.end(); }
   const range = req.headers.range;
   if (range) {
     const m = range.match(/bytes=(\d*)-(\d*)/);
@@ -115,8 +129,17 @@ async function api(req, res, url) {
     if (!existsSync(O.projectPath(id))) return json(res, 404, { error: "no such project" });
     const project = O.loadProject(id);
     const srcs = O.videoSrcs(project);
-    return json(res, 200, { project, proxies: O.proxyMap(srcs), history: O.historyOf(id).slice(0, 10) });
+    return json(res, 200, { project, proxies: O.proxyMap(srcs), versions: O.mediaVersions(project), history: O.historyOf(id).slice(0, 10) });
   }
+  /* the media versions alone: the editor re-checks after the agent works, so a replaced file shows up */
+  /* one picture per scene (lib/thumbs.mjs): the review timeline and the board view */
+  if (p === "/api/scene-thumbs") { const id = q.get("id"); if (!id || !O.isSafeId(id) || !existsSync(O.projectPath(id))) return json(res, 404, {}); return json(res, 200, TH.sceneThumbs(O.loadProject(id))); }
+  if (p === "/api/scene-thumb") {
+    const id = q.get("id"), n = +q.get("n"); if (!id || !O.isSafeId(id) || !existsSync(O.projectPath(id)) || !(n > 0)) { res.writeHead(404); return res.end(); }
+    const img = TH.sceneThumb(O.loadProject(id), n); if (!img) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { "Content-Type": "image/jpeg", "Content-Length": img.length, "Cache-Control": "public, max-age=600" }); return res.end(img);
+  }
+  if (p === "/api/versions") { const id = q.get("id"); if (!id || !O.isSafeId(id) || !existsSync(O.projectPath(id))) return json(res, 404, {}); return json(res, 200, O.mediaVersions(O.loadProject(id))); }
   if (p === "/api/project" && req.method === "POST") {
     const body = await readBody(req); const project = body.project;
     if (!project || !O.isSafeId(project.id)) return json(res, 400, { error: "bad project" });
@@ -224,6 +247,118 @@ async function api(req, res, url) {
       return json(res, 200, { ok: r.code === 0, ...r });
     } catch (e) { return json(res, 409, { error: String(e.message || e) }); }
   }
+  /* the new-reel wizard (lib/wizard.mjs): state read from the files each step makes */
+  if (p === "/api/wizard" && req.method === "GET") {
+    const reel = +q.get("reel");
+    if (!reel) return json(res, 200, { reels: W.listReels(), next: W.nextReel(), styles: R.listStyles().map((s) => ({ id: s.id, name: s.name, preview: s.preview, blurb: s.blurb })) });
+    const st = W.status(reel); if (!st) return json(res, 404, { error: "no such reel" });
+    const pr = W.prompts(reel); return json(res, 200, { ...st, busy, prompts: { findTopic: pr.findTopic, script: pr.script, board: pr.board, boardNew: pr.boardNew, build: pr.build } });
+  }
+  if (p === "/api/wizard/start" && req.method === "POST") { const body = await readBody(req); if (!String(body.topic || "").trim()) return json(res, 400, { error: "what is the reel about?" }); return json(res, 200, W.start(body)); }
+  if (p === "/api/wizard/script" && req.method === "POST") { const body = await readBody(req); try { return json(res, 200, W.startWithScript(body)); } catch (e) { return json(res, 400, { error: e.message }); } }
+  if (p === "/api/wizard/update" && req.method === "POST") { const body = await readBody(req); try { return json(res, 200, W.update(+body.reel, body)); } catch (e) { return json(res, 400, { error: e.message }); } }
+  if (p === "/api/wizard/board-notes" && req.method === "POST") { const body = await readBody(req); return json(res, 200, { prompt: W.prompts(+body.reel).boardNotes(String(body.notes || "").slice(0, 4000)) }); }
+  if (p === "/api/wizard/upload-ref" && req.method === "POST") {
+    try { return json(res, 200, await W.receiveRef(+q.get("reel"), String(q.get("ext") || ""), req)); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+  }
+  if (p === "/api/wizard/upload" && req.method === "POST") {
+    try { return json(res, 200, await W.receiveTake(+q.get("reel"), String(q.get("ext") || ""), req)); }
+    catch (e) { return json(res, 400, { error: e.message }); }
+  }
+  if (p === "/api/wizard/prepare" && req.method === "POST") {
+    // the ingest (words, jump cuts, clean copy), then the project: no agent needed for this step
+    const body = await readBody(req); const reel = +body.reel;
+    if (!W.status(reel)) return json(res, 404, { error: "no such reel" });
+    try {
+      const r = await heavy("prepare", async () => {
+        const j = await O.runJob("node", ["tools/ingest.mjs", String(reel)], { onLine: (t) => log("prepare", t) });
+        if (j.code !== 0) throw new Error(/whisper/i.test(j.tail) ? "Whisper is not installed: see Setup" : `the prepare step stopped (exit ${j.code}); open the Log`);
+        return W.makeProject(reel);
+      });
+      return json(res, 200, { ok: true, ...r });
+    } catch (e) { return json(res, 409, { error: String(e.message || e) }); }
+  }
+  /* the agent bridge (lib/agent.mjs): your agent, run in the background, streamed as "agent" events */
+  if (p === "/api/setup") return json(res, 200, await setupCheck({ fresh: q.get("fresh") === "1" }));
+  if (p === "/api/agent" && req.method === "GET") {
+    const st = A.loadSettings();
+    return json(res, 200, { agents: A.findAgents({ fresh: q.get("fresh") === "1" }), agent: st.agent, picked: !!st.picked, running: A.isRunning(), runningProject: A.runningProject() });
+  }
+  if (p === "/api/agent/settings" && req.method === "POST") {
+    const body = await readBody(req); const st = A.loadSettings();
+    if (body.agent && A.AGENTS[body.agent]) { st.agent = body.agent; st.picked = true; }
+    if (typeof body.custom === "string") st.custom = body.custom.trim().slice(0, 400);
+    A.saveSettings(st); return json(res, 200, { ok: true, agent: st.agent, agents: A.findAgents({ fresh: true }) });
+  }
+  if (p === "/api/agent/paste" && req.method === "POST") {
+    const body = await readBody(req);
+    if (body.id && !O.isSafeId(body.id)) return json(res, 400, { error: "bad project id" });
+    const chat = body.chat && O.isSafeId(body.chat) ? body.chat : body.id || null;
+    return json(res, 200, { text: A.pastePrompt({ prompt: body.prompt, projectId: body.id || null, chatKey: chat, agent: body.agent || "paste" }) });
+  }
+  /* the rules panel (lib/rules.mjs): king rules, style rules, your taste; switches -> rules/active.md */
+  if (p === "/api/rules" && req.method === "GET") return json(res, 200, R.loadAll());
+  if (p === "/api/rules" && req.method === "POST") { const body = await readBody(req); return json(res, 200, { ok: true, switches: R.saveSwitches(body) }); }
+  /* copy + jump: the page copied the request already; bring that editor's window forward */
+  if (p === "/api/agent/focus" && req.method === "POST") { const body = await readBody(req); return json(res, 200, A.focusEditor(String(body.agent || ""))); }
+  /* updates (lib/update.mjs): checked once a day when ravyn opens, or now from the gear menu; applied only when you say so */
+  if (p === "/api/update" && req.method === "GET") return json(res, 200, await U.check({ force: q.get("fresh") === "1" }));
+  if (p === "/api/update/apply" && req.method === "POST") {
+    if (busy || A.isRunning()) return json(res, 409, { error: busy ? `${busy} is still running: update when it's done` : "your agent is still working: update when it's done" });
+    try {
+      const r = await U.apply();
+      json(res, 200, r);
+      // start again on the new code: the ravyn app and the launchers restart the server on this exit code
+      if (!r.nothing) setTimeout(() => process.exit(U.RESTART_CODE), 400);
+    } catch (e) { json(res, 500, { error: e.message }); }
+    return;
+  }
+  if (p === "/api/agent/login" && req.method === "POST") { const body = await readBody(req); return json(res, 200, A.loginAgent(String(body.agent || ""))); }
+  /* quit: the ravyn app (ravyn.exe / ravyn.app) and the gear menu stop the server this way.
+     Only from this computer, never from a phone on the same Wi-Fi. */
+  if (p === "/api/quit" && req.method === "POST") {
+    const ip = String(req.socket.remoteAddress || "");
+    if (!/^(::1|127\.|::ffff:127\.)/.test(ip)) return json(res, 403, { error: "only from this computer" });
+    json(res, 200, { ok: true, busy: A.isRunning() });
+    setTimeout(() => { try { A.stopAgent?.(); } catch {} process.exit(0); }, 300);
+    return;
+  }
+  if (p === "/api/agent/picked" && req.method === "POST") { const st = A.loadSettings(); st.picked = true; A.saveSettings(st); return json(res, 200, { ok: true }); }
+  if (p === "/api/agent/run" && req.method === "POST") {
+    const body = await readBody(req); const prompt = String(body.prompt || "").trim();
+    if (!prompt) return json(res, 400, { error: "say what you want first" });
+    if (body.id && !O.isSafeId(body.id)) return json(res, 400, { error: "bad project id" });
+    if (A.isRunning()) return json(res, 409, { error: "the agent is still working on the last request" });
+    const agent = body.agent || A.loadSettings().agent, chat = body.chat && O.isSafeId(body.chat) ? body.chat : body.id || null;
+    // every event goes out live AND into the reel's saved chat, so a refresh can replay it
+    const emit = (e) => { const ev = { ...e, chat, project: body.id || null }; A.recordChat(chat, ev); broadcast("agent", ev); };
+    A.recordChat(chat, { kind: "you", agent, text: String(body.label || prompt).slice(0, 2000), full: prompt.slice(0, 4000), chat });
+    A.runAgent({ agent, prompt, projectId: body.id || null, chatKey: chat, newChat: !!body.newChat, onEvent: emit })
+      .catch((e) => emit({ agent, kind: "error", text: String(e.message || e) }));
+    return json(res, 202, { ok: true, agent, chat });
+  }
+  if (p === "/api/agent/history" && req.method === "GET") {
+    const chat = q.get("chat") || ""; if (chat && !O.isSafeId(chat)) return json(res, 400, {});
+    const events = A.chatHistory(chat || null);
+    // answers saved before ravyn kept track of what they made: work it out for the last few (from the times)
+    let lastYou = 0, filled = 0;
+    for (let i = events.length - 1; i >= 0 && filled < 5; i--) {
+      const e = events[i]; if (e.kind !== "done" || e.made) continue;
+      for (let j = i - 1; j >= 0; j--) if (events[j].kind === "you") { lastYou = events[j].at || 0; break; }
+      if (lastYou && e.at) { try { e.made = A.madeSince(lastYou, 40, e.at); } catch {} }
+      filled++;
+    }
+    return json(res, 200, { chat: chat || null, events, running: A.isRunning() });
+  }
+  /* all the chats of a reel: list, new, switch, rename, delete */
+  if (p === "/api/agent/chats" && req.method === "GET") { const id = q.get("id") || ""; if (id && !O.isSafeId(id)) return json(res, 400, {}); return json(res, 200, A.listChats(id || null)); }
+  if (p === "/api/agent/chats" && req.method === "POST") {
+    const body = await readBody(req); if (!body.id || !O.isSafeId(body.id) || (body.key && !O.isSafeId(body.key))) return json(res, 400, { error: "bad chat" });
+    try { return json(res, 200, A.chatAction(body.id, body)); } catch (e) { return json(res, 409, { error: e.message }); }
+  }
+  if (p === "/api/agent/stop" && req.method === "POST") return json(res, 200, { ok: A.stopAgent() });
+  if (p === "/api/agent/forget" && req.method === "POST") { const body = await readBody(req); const chat = body.chat && O.isSafeId(body.chat) ? body.chat : body.id || null; A.forgetChat({ agent: body.agent || A.loadSettings().agent, projectId: chat }); return json(res, 200, { ok: true }); }
   if (p === "/api/renders") {
     const id = q.get("id") || ""; if (!existsSync(O.RENDERS)) return json(res, 200, []);
     const list = readdirSync(O.RENDERS).filter((f) => f.startsWith(id) && /\.(mp4|webm)$/.test(f)).map((f) => ({ file: f, url: `/reels/renders/${f}`, size: statSync(join(O.RENDERS, f)).size, mtime: statSync(join(O.RENDERS, f)).mtimeMs })).sort((a, b) => b.mtime - a.mtime);
@@ -233,7 +368,7 @@ async function api(req, res, url) {
     // open a rendered file or folder in Explorer (your machine, your call)
     const body = await readBody(req); const rel = String(body.path || "");
     const abs = safeJoin(O.REELS, rel); if (!abs || !existsSync(abs)) return json(res, 404, {});
-    try { execSync(`start "" "${abs}"`, { shell: "cmd.exe", windowsHide: true }); } catch {}
+    try { if (process.platform === "win32") execSync(`start "" "${abs}"`, { shell: "cmd.exe", windowsHide: true }); else spawn(process.platform === "darwin" ? "open" : "xdg-open", [abs], { detached: true, stdio: "ignore" }).unref(); } catch {}
     return json(res, 200, { ok: true });
   }
   json(res, 404, { error: "no such route" });
@@ -259,8 +394,15 @@ const server = http.createServer(async (req, res) => {
     if (p === "/stage.html") return serveFile(req, res, join(UI, "stage.html"));
     if (p.startsWith("/ui/")) { const abs = safeJoin(UI, p.slice(4)); return abs ? serveFile(req, res, abs) : json(res, 403, {}); }
     if (p.startsWith("/lib/")) { const abs = safeJoin(LIB, p.slice(5)); return abs ? serveFile(req, res, abs) : json(res, 403, {}); }
-    if (p.startsWith("/reels/")) { const abs = safeJoin(O.REELS, p.slice(7)); return abs ? serveFile(req, res, abs, { cache: /\.(mp4|webm|mp3|wav|woff2|ttf|png|jpg)$/i.test(abs) }) : json(res, 403, {}); }
+    if (p.startsWith("/reels/")) { const abs = safeJoin(O.REELS, p.slice(7)); return abs ? serveFile(req, res, abs, /\.(woff2|ttf)$/i.test(abs) ? { cache: true } : { revalidate: true }) : json(res, 403, {}); }
     if (p.startsWith("/pack/")) { const abs = safeJoin(O.PACK, p.slice(6)); return abs ? serveFile(req, res, abs, { cache: true }) : json(res, 403, {}); }
+    // anything your agent made, to show it (pictures, videos, boards, notes): kit files only
+    if (p === "/kit/file") {
+      const rel = String(url.searchParams.get("path") || ""); if (!/\.(png|jpe?g|webp|gif|svg|mp4|webm|mov|wav|mp3|md|txt|json|html)$/i.test(rel) || /(^|\/)\.(ravyn|git)(\/|$)/.test(rel)) return json(res, 403, {});
+      const abs = safeJoin(A.KIT, rel); return abs && existsSync(abs) ? serveFile(req, res, abs, { revalidate: true }) : json(res, 404, {});
+    }
+    if (p.startsWith("/kit/scripts/") && /\.md$/i.test(p)) { const abs = safeJoin(join(A.KIT, "scripts"), p.slice(13)); return abs ? serveFile(req, res, abs) : json(res, 403, {}); }
+    if (p.startsWith("/kit/styles/") && /\.(png|jpg|webp)$/i.test(p)) { const abs = safeJoin(join(A.KIT, "styles"), p.slice(12)); return abs ? serveFile(req, res, abs, { cache: true }) : json(res, 403, {}); }
     if (p.startsWith("/proxy/")) { const abs = safeJoin(O.PROXY_DIR, p.slice(7)); return abs ? serveFile(req, res, abs, { cache: true }) : json(res, 403, {}); }
     res.writeHead(404); res.end("not found");
   } catch (e) {
@@ -282,12 +424,24 @@ try {
   });
 } catch (e) { console.warn("project watch off:", e.message); }
 
+/* boards: when one is written (by the Board button, your agent or a terminal), tell the page, so you
+   see it right away instead of finding it yourself */
+const boardTimers = new Map();
+try {
+  const BOARDS = join(O.REELS, "boards"); mkdirSync(BOARDS, { recursive: true });
+  watch(BOARDS, (ev, file) => {
+    const m = String(file || "").match(/^BOARD-([\w.-]+)\.html$/); if (!m) return;
+    clearTimeout(boardTimers.get(m[1]));
+    boardTimers.set(m[1], setTimeout(() => { try { const st = statSync(join(BOARDS, file)); if (st.size > 1000) broadcast("board-ready", { id: m[1], mtime: st.mtimeMs }); } catch {} }, 1500));
+  });
+} catch (e) { console.warn("board watch off:", e.message); }
+
 /* voice notes: one Whisper worker (lib/transcribe.py), started on the first note, kept warm */
 let whisperProc = null, whisperReady = null, whisperQueue = Promise.resolve();
 function whisperWorker() {
   if (whisperReady) return whisperReady;
   whisperReady = new Promise((ok, bad) => {
-    whisperProc = spawn("python", [join(O.TOOL, "lib", "transcribe.py")], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    whisperProc = spawn(PY, [join(O.TOOL, "lib", "transcribe.py")], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
     const rl = createInterface({ input: whisperProc.stdout });
     const waiting = [];
     whisperProc.pending = waiting;
@@ -312,6 +466,9 @@ function transcribe(buf) {
   };
   const r = whisperQueue.then(job, job); whisperQueue = r.catch(() => {}); return r;
 }
+
+/* first start: write rules/active.md from the defaults, so the agent always has one to read */
+try { if (!existsSync(join(A.KIT, "rules", "active.md"))) R.saveSwitches(R.loadSwitches()); } catch (e) { console.warn("rules: " + e.message); }
 
 server.listen(PORT, LAN ? "0.0.0.0" : "127.0.0.1", () => {
   const lan = LAN ? Object.values(networkInterfaces()).flat().filter((i) => i && i.family === "IPv4" && !i.internal).map((i) => `http://${i.address}:${PORT}`) : [];

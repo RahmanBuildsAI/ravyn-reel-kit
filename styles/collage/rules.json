@@ -1,0 +1,39 @@
+{
+  "style": "collage",
+  "name": "COLLAGE",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "every-scene-is-a-diorama",
+      "rule": "Every scene is a diorama: ground, subject cutout, props, one giant shape"
+    },
+    {
+      "id": "the-print-treatment-is-on",
+      "rule": "The print treatment is on everything: halftone, 4 px red split, vignette"
+    },
+    {
+      "id": "every-scene-has-a-camera",
+      "rule": "Every scene has a camera move, nothing sits still"
+    },
+    {
+      "id": "every-transition-is-a-physical",
+      "rule": "Every transition is a physical event, at least four kinds, no crossfades"
+    },
+    {
+      "id": "the-only-added-text-is",
+      "rule": "The only added text is the yellow pill, never wider than 980 px"
+    },
+    {
+      "id": "every-visual-change-has-a",
+      "rule": "Every visual change has a sound, the sub drone sits under the voice"
+    },
+    {
+      "id": "the-reel-opens-and-closes",
+      "rule": "The reel opens and closes on the same image"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

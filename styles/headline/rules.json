@@ -1,0 +1,43 @@
+{
+  "style": "headline",
+  "name": "HEADLINE",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "your-face-is-on-screen",
+      "rule": "Your face is on screen for about 90% of the reel, with no punch-ins"
+    },
+    {
+      "id": "one-caption-style-one-position",
+      "rule": "One caption style, one position (y 616), hard swaps on the first word of each phrase"
+    },
+    {
+      "id": "shout-words-are-red-anton",
+      "rule": "Shout words are red `#BB0001` Anton, one per spoken word, rising in 0.10 to 0.37 s"
+    },
+    {
+      "id": "nothing-overshoots-or-drifts-except",
+      "rule": "Nothing overshoots or drifts, except the sticker unfold"
+    },
+    {
+      "id": "every-paper-card-has-one",
+      "rule": "Every paper card has one shape at the exact centre of the frame"
+    },
+    {
+      "id": "b-w-inserts-are-fully",
+      "rule": "B&W inserts are fully desaturated and labelled with a typed lowercase serif word"
+    },
+    {
+      "id": "no-more-than-three-font",
+      "rule": "No more than three font families"
+    },
+    {
+      "id": "no-music-and-no-sound",
+      "rule": "No music and no sound effects"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

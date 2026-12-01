@@ -3,7 +3,7 @@ import { S, M, bus, api, setProject, commit, beginLive, live, endLive, undo, red
 import * as C from "/lib/compile.mjs";
 /* every clip edit runs on the open scope: the project, or the group you are inside */
 const SC = (p) => M.scopeOf(p, S.scope);
-import { $, $$, el, fmtClock, clamp, r3, layer } from "/ui/util.js";
+import { $, $$, el, fmtClock, clamp, r3, layer, MOD } from "/ui/util.js";
 import { Audio } from "/ui/audio.js";
 import { initStage, stage } from "/ui/stage.js";
 import { initTimeline, timeline } from "/ui/timeline.js";
@@ -12,6 +12,15 @@ import { initMedia, media } from "/ui/media.js";
 import { installKeys } from "/ui/keys.js";
 import { initNotes, notes } from "/ui/notes.js";
 import { initReview, review } from "/ui/review.js";
+import { initAgent } from "/ui/agent.js";
+import { initRules } from "/ui/rules.js";
+import { initWizard } from "/ui/wizard.js";
+import { initShell } from "/ui/shell.js";
+import { initScenePop } from "/ui/scenepop.js";
+import { initAlive } from "/ui/alive.js";
+import { initUpdate } from "/ui/update.js";
+import { initBoardView } from "/ui/boardview.js";
+import { initLock } from "/ui/lock.js";
 import { initPalette, open as openPalette, close as closePalette, isOpen as paletteOpen } from "/ui/palette.js";
 
 /* ---------------------------------------------------------------- toast + log */
@@ -33,15 +42,17 @@ $("#logClear").onclick = () => (logBody.textContent = "");
 
 function connectEvents() {
   const es = new EventSource("/api/events");
-  es.addEventListener("log", (e) => { const d = JSON.parse(e.data); logLine(d.text); });
+  es.addEventListener("log", (e) => { const d = JSON.parse(e.data); logLine(d.text); bus.emit("job-log", d); });
   es.addEventListener("job", (e) => {
     const d = JSON.parse(e.data);
-    S.busy = d.state === "start" ? d.job : null; bus.emit("ui");
+    S.busy = d.state === "start" ? d.job : null; bus.emit("ui"); bus.emit("job-state", d);
     $("#logState").textContent = d.state === "start" ? `${d.job} running` : "";
     if (d.state === "done") logLine(`\n[${d.job}] done${d.code != null ? ` (exit ${d.code})` : ""}${d.out ? `  ->  ${d.out}` : ""}\n`, d.code === 0 || d.code == null ? "ok" : "bad");
     if (d.state === "error") logLine(`\n[${d.job}] ${d.error}\n`, "bad");
   });
+  es.addEventListener("agent", (e) => bus.emit("agent-event", JSON.parse(e.data)));
   es.addEventListener("notes", (e) => bus.emit("notes-remote", JSON.parse(e.data)));
+  es.addEventListener("board-ready", (e) => bus.emit("board-ready", JSON.parse(e.data)));
   es.addEventListener("project-changed", (e) => { const d = JSON.parse(e.data); if (S.project && d.id === S.project.id && d.modified !== S.project.meta?.modified) bus.emit("reload-project", { reason: "rebuilt" }); });
   es.addEventListener("proxy", (e) => { const d = JSON.parse(e.data); media.proxyProgress(d); if (d.done && d.ok && d.proxy) { S.proxies[d.src] = d.proxy; if (S.useProxy) bus.emit("project", { reason: "proxy" }); } });
   es.onerror = () => { $("#logState").textContent = "events disconnected"; };
@@ -53,14 +64,14 @@ async function refreshState() {
   S.fonts = st.fonts; S.roots = st.roots; S.busy = st.busy;
   const pick = $("#projectPick");
   const cur = S.project?.id || "";
-  pick.innerHTML = `<option value="">open a project</option>` + st.projects.map((p) => `<option value="${p.id}"${p.id === cur ? " selected" : ""}>${p.id}${p.broken ? " (broken)" : ""}</option>`).join("");
+  pick.innerHTML = `<option value="">open a project</option>` + st.projects.map((p) => `<option value="${p.id}" data-title="${String(p.title || "").replace(/[&"<>]/g, (c) => ({ "&": "&amp;", "\"": "&quot;", "<": "&lt;", ">": "&gt;" })[c])}"${p.id === cur ? " selected" : ""}>${p.id}${p.broken ? " (broken)" : ""}</option>`).join("");
   return st;
 }
 async function openProject(id, { keepZoom = false } = {}) {
   if (!id) return;
   try {
     const r = await api(`/api/project?id=${encodeURIComponent(id)}`);
-    setProject(r.project, { proxies: r.proxies || {} });
+    setProject(r.project, { proxies: r.proxies || {}, versions: r.versions || {} });
     document.title = `ravyn · ${r.project.id}`;
     localStorage.setItem("ravyn.last", id);
     logLine(`opened projects/${id}.json  (${r.project.clips.length} clips, ${r.project.duration}s)\n`, "ok");
@@ -68,13 +79,28 @@ async function openProject(id, { keepZoom = false } = {}) {
   } catch (e) { bus.emit("toast", { text: `open failed: ${e.message}`, bad: true }); }
 }
 $("#projectPick").onchange = (e) => { if (S.dirty) saveNow(); openProject(e.target.value); };
+/* the new-reel wizard opens the reel it just built */
+/* a media file replaced on disk (the agent redrew a scene under the same name) shows up without a
+   refresh: re-check the versions after the agent finishes, when its fixes land, and when you come
+   back to this tab; only a real change remounts the picture */
+async function recheckMedia() {
+  if (!S.project) return;
+  let v; try { v = await api(`/api/versions?id=${encodeURIComponent(S.project.id)}`); } catch { return; }
+  if (JSON.stringify(v) === JSON.stringify(S.versions || {})) return;
+  S.versions = v; bus.emit("project", { reason: "media" });
+}
+bus.on("agent-event", (d) => { if (d.kind === "done") setTimeout(recheckMedia, 400); });
+bus.on("notes-remote", () => setTimeout(recheckMedia, 400));
+window.addEventListener("focus", recheckMedia);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) recheckMedia(); });
+bus.on("open-project", async ({ id }) => { if (S.dirty) saveNow(); await refreshState(); $("#projectPick").value = id; localStorage.setItem("ravyn.last", id); await openProject(id); });
 /* Claude rebuilt the open reel (cut.mjs): load the new build where you were, your hand edits are in it */
 bus.on("reload-project", async ({ reason } = {}) => {
   if (!S.project) return;
   const t = S.t, id = S.project.id;
   await openProject(id, { keepZoom: true });
   setTime(t);
-  bus.emit("toast", { text: reason === "stale" ? "Claude rebuilt this reel while it was open: loaded the new build (your hand edits are re-applied in it)" : "Claude rebuilt this reel: loaded the new build" });
+  bus.emit("toast", { text: reason === "stale" ? "Your agent rebuilt this reel while it was open: loaded the new build (your hand edits are re-applied in it)" : "Your agent rebuilt this reel: loaded the new build" });
 });
 $("#btnNew").onclick = () => $("#dlgNew").showModal();
 $("#dlgNew").addEventListener("close", async () => {
@@ -85,7 +111,7 @@ $("#dlgNew").addEventListener("close", async () => {
     const r = await api("/api/project/new", body);
     logLine(`created projects/${r.project.id}.json\n` + (r.notes || []).map((n) => "  " + n + "\n").join(""), "ok");
     await refreshState();
-    setProject(r.project, { proxies: r.proxies || {} });
+    setProject(r.project, { proxies: r.proxies || {}, versions: r.versions || {} });
     $("#projectPick").value = r.project.id; localStorage.setItem("ravyn.last", r.project.id);
     zoomFit();
     f.reset();
@@ -462,7 +488,7 @@ $("#zoomFit").onclick = zoomFit; $("#zoomIn").onclick = () => timeline.zoomBy(1.
   tlR.onpointerdown = (e) => { tlR.setPointerCapture(e.pointerId); const y0 = e.clientY, h0 = $("#tlPanel").getBoundingClientRect().height; tlR.onpointermove = (ev) => { rootEl.style.setProperty("--tl-h", clamp(h0 - (ev.clientY - y0), 110, window.innerHeight - 260) + "px"); stage.fit(); }; };
   tlR.onpointerup = () => { tlR.onpointermove = null; localStorage.setItem("ravyn.layout", JSON.stringify({ tlH: parseFloat(getComputedStyle($("#tlPanel")).height) })); stage.fit(); };
 
-  const TITLES = { media: ["Media", "files, sounds, your SFX library"], add: ["Text and shapes", "at the playhead"], captions: ["Captions", "from the VO words"], sound: ["Sound", "the core four, helpers"], blocks: ["Blocks", "facecam window, chapter, CTA"], scenes: ["Scenes", "full / stack / bubble / none"], notes: ["Notes", "your review, pinned to the frame"] };
+  const TITLES = { agent: ["Agent", "your AI editor, in plain words"], media: ["Media", "files, sounds, your SFX library"], add: ["Text and shapes", "at the playhead"], captions: ["Captions", "from the VO words"], sound: ["Sound", "the core four, helpers"], blocks: ["Blocks", "facecam window, chapter, CTA"], scenes: ["Scenes", "full / stack / bubble / none"], notes: ["Notes", "your review, pinned to the frame"] };
   function openDrawer(name) {
     S.drawer = name || null;
     $("#drawer").hidden = !S.drawer;
@@ -500,7 +526,7 @@ $("#zoomFit").onclick = zoomFit; $("#zoomIn").onclick = () => timeline.zoomBy(1.
     $("#sceneTag").textContent = cur ? `scene ${cur.idx + 1} of ${sp.length} · ${cur.state}` : "";
   });
 
-  const K = (k) => `<span class="k">${k}</span>`;
+  const K = (k) => `<span class="k">${k.replace(/^Ctrl\+/, MOD + "+")}</span>`;
   function status() {
     const p = S.project; const line = $("#statusLine");
     if (!p) { line.innerHTML = "open a project, or New"; return; }
@@ -579,6 +605,9 @@ initPalette([
   { group: "open", label: "Captions drawer", run: () => actions.openDrawer("captions") }, { group: "open", label: "Sound drawer", run: () => actions.openDrawer("sound") },
   { group: "open", label: "Blocks drawer", run: () => actions.openDrawer("blocks") }, { group: "open", label: "Scenes drawer", run: () => actions.openDrawer("scenes") },
   { group: "open", label: "Notes drawer", alias: "review feedback", run: () => actions.openDrawer("notes") },
+  { group: "open", label: "Agent panel", alias: "ask claude ai edit", run: () => actions.openDrawer("agent") },
+  { group: "open", label: "New reel (step by step)", alias: "wizard start topic script record", run: () => bus.emit("open-wizard") },
+  { group: "open", label: "Rules and style", alias: "king rules taste switches", run: () => bus.emit("open-rules") },
   { group: "open", label: "Close the drawer", keys: "Esc", run: () => actions.openDrawer(null) },
   { group: "open", label: "Job log", run: () => showLog(true) }, { group: "open", label: "Help: where things are, keys", run: () => $("#dlgHelp").showModal() },
   { group: "export", label: "Compile the composition", run: () => $("#btnCompile").click() },
@@ -592,7 +621,7 @@ window.addEventListener("resize", () => stage.fit());
 
 /* ---------------------------------------------------------------- boot */
 async function boot() {
-  initStage(actions); initTimeline(actions); initInspector(actions); initMedia(actions); initNotes(actions); initReview(actions);
+  initStage(actions); initTimeline(actions); initInspector(actions); initMedia(actions); initNotes(actions); initReview(actions); initAgent(actions); initRules(); initWizard(); initShell(); initScenePop(); initAlive(); initUpdate(); initBoardView(); initLock();
   installKeys(actions);
   connectEvents();
   const st = await refreshState();

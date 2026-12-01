@@ -1,0 +1,43 @@
+{
+  "style": "steps",
+  "name": "STEPS",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "all-four-constants-on-every",
+      "rule": "All four constants on EVERY slide: type pairing, palette, grain, furniture"
+    },
+    {
+      "id": "no-two-slides-in-a",
+      "rule": "No two slides in a row share a layout"
+    },
+    {
+      "id": "one-accent-family-in-the",
+      "rule": "One accent family in the body of the post (one intro secondary at most, then gone)"
+    },
+    {
+      "id": "at-most-one-paper-slide",
+      "rule": "At most one paper slide"
+    },
+    {
+      "id": "furniture-in-identical-positions-on",
+      "rule": "Furniture in identical positions on every slide (overlay two and look)"
+    },
+    {
+      "id": "every-photo-is-treated-duotone",
+      "rule": "Every photo is treated: duotone, halftone or heavy vignette. No raw stock"
+    },
+    {
+      "id": "face-check-on-any-slide",
+      "rule": "Face check on any slide with a person: eyes, nose, mouth, chin all visible"
+    },
+    {
+      "id": "no-headline-or-list-row",
+      "rule": "No headline or list row wraps badly"
+    },
+    {
+      "id": "no-long-dashes-anywhere-in",
+      "rule": "No long dashes anywhere in the copy"
+    }
+  ]
+}

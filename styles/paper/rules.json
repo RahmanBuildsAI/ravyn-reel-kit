@@ -1,0 +1,47 @@
+{
+  "style": "paper",
+  "name": "PAPER",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "first-13-seconds-scene-count",
+      "rule": "First 13 seconds: scene count matches sentence count"
+    },
+    {
+      "id": "no-text-block-over-about",
+      "rule": "No text block over about 2 lines or 15 words; split the scene instead"
+    },
+    {
+      "id": "scrub-5-random-words-each",
+      "rule": "Scrub 5 random words: each lands within 0.1 s of the voice"
+    },
+    {
+      "id": "pause-anywhere-nothing-on-screen",
+      "rule": "Pause anywhere: nothing on screen is frozen"
+    },
+    {
+      "id": "no-borders-outlines-or-filled",
+      "rule": "No borders, outlines or filled boxes; at most one black pill per scene"
+    },
+    {
+      "id": "one-accent-colour-on-decoration",
+      "rule": "One accent colour, on decoration only"
+    },
+    {
+      "id": "every-scene-change-is-a",
+      "rule": "Every scene change is a refocus or a hard ground cut, never a fade to empty"
+    },
+    {
+      "id": "voice-and-sound-effects-only",
+      "rule": "Voice and sound effects only, no music"
+    },
+    {
+      "id": "every-audio-element-has-an",
+      "rule": "Every audio element has an `id` (in HyperFrames, audio without one renders silent)"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "style": "cinema",
+  "name": "CINEMA",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "every-scene-has-one-key",
+      "rule": "Every scene has one key light with a clear direction, and everything is lit from it"
+    },
+    {
+      "id": "nothing-on-screen-could-pass",
+      "rule": "Nothing on screen could pass for a web app panel"
+    },
+    {
+      "id": "every-hero-object-is-tilted",
+      "rule": "Every hero object is tilted and gets a highlight sweep on entry"
+    },
+    {
+      "id": "background-falls-into-soft-warm",
+      "rule": "Background falls into soft warm blur; foreground is sharp"
+    },
+    {
+      "id": "ground-is-the-warm-gradient",
+      "rule": "Ground is the warm gradient, never flat black"
+    },
+    {
+      "id": "type-glows-warm-never-sits",
+      "rule": "Type glows warm, never sits on a plate or in a box"
+    },
+    {
+      "id": "one-font-family-only",
+      "rule": "One font family only"
+    },
+    {
+      "id": "dark-and-light-warm-paper",
+      "rule": "Dark and light (warm paper) scenes both appear"
+    },
+    {
+      "id": "every-clip-runs-to-the",
+      "rule": "Every clip runs to the last frame of its scene"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

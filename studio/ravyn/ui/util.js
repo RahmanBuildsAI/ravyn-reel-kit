@@ -17,6 +17,16 @@ export function el(tag, attrs = {}, ...kids) {
   for (const k of kids.flat()) if (k != null) e.append(k.nodeType ? k : document.createTextNode(String(k)));
   return e;
 }
+/* a Mac says Cmd where Windows says Ctrl (the shortcuts already take both) */
+export const isMac = typeof navigator !== "undefined" && /Mac/i.test(navigator.platform || navigator.userAgent || "");
+export const MOD = isMac ? "Cmd" : "Ctrl";
+/* on a Mac: every "Ctrl+" written in the page (help, buttons, titles) reads "Cmd+" */
+export function macKeys(root = document.body) {
+  if (!isMac || !root) return;
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.includes("Ctrl+")) n.nodeValue = n.nodeValue.replace(/Ctrl\+/g, "Cmd+");
+  for (const e of root.querySelectorAll("[title*='Ctrl+'],[placeholder*='Ctrl+']")) for (const a of ["title", "placeholder"]) if (e.getAttribute(a)) e.setAttribute(a, e.getAttribute(a).replace(/Ctrl\+/g, "Cmd+"));
+}
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 export const r3 = (t) => Math.round(t * 1000) / 1000;
 export function fmtClock(sec, fps = 30) {

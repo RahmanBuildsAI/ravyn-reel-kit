@@ -1,0 +1,43 @@
+{
+  "style": "zebra",
+  "name": "ZEBRA",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "only-three-frames-full-0",
+      "rule": "Only three frames (full, 0.90 card, 50/50 split) plus the side panel, hard-cut between"
+    },
+    {
+      "id": "the-frame-changes-about-every",
+      "rule": "The frame changes about every 3 s"
+    },
+    {
+      "id": "card-at-1728-x-972",
+      "rule": "Card at 1728 x 972, centred, shadow 26 / 26 px in `#BE9A00`"
+    },
+    {
+      "id": "the-zebra-bed-never-moves",
+      "rule": "The zebra bed never moves"
+    },
+    {
+      "id": "split-divider-at-x-960",
+      "rule": "Split divider at x 960 to 978, cyan lightning"
+    },
+    {
+      "id": "every-arrow-lands-on-the",
+      "rule": "Every arrow lands on the frame its noun is spoken"
+    },
+    {
+      "id": "no-subtitles-no-counters-text",
+      "rule": "No subtitles, no counters; text only for a joke"
+    },
+    {
+      "id": "dead-air-cut-out-music",
+      "rule": "Dead air cut out; music about 14 dB under the voice"
+    },
+    {
+      "id": "logos-in-clip-corners-blurred",
+      "rule": "Logos in clip corners blurred"
+    }
+  ]
+}

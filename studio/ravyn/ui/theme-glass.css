@@ -1,0 +1,598 @@
+/* ravyn, GLASS KEYS: a matte black rubber body, and see-through acrylic keys that glow the ravyn gem
+   (the logo's lilac #C9B8FF, violet #7C5CFF, indigo #4A2FC9). The gem lights only what you can press
+   or what matters now: the main action, the playhead, the selection, the timecode. Loaded after
+   style.css; delete the <link> to go back to the old look. */
+:root{
+  --bg:#0E0E11;--bg2:#131316;--bg3:#1A1A1F;--panel:#111114;--line:#050506;--line2:#26262D;--fg:#EDEBF5;--dim:#9C98AE;
+  --acc:#7C5CFF;--acc2:#C9B8FF;--sel:#7C5CFF;--on:rgba(124,92,255,.20);
+  --lilac:#C9B8FF;--violet:#7C5CFF;--indigo:#4A2FC9;
+  --sheen:linear-gradient(135deg,#C9B8FF,#7C5CFF 52%,#4A2FC9);
+  --sheen-v:linear-gradient(180deg,#C9B8FF,#7C5CFF 52%,#4A2FC9);
+  --key:linear-gradient(160deg,rgba(201,184,255,.13),rgba(74,47,201,.06));
+  --key-edge:rgba(201,184,255,.20);
+  --key-shadow:inset 0 1px 0 rgba(255,255,255,.18),inset 0 -6px 12px rgba(74,47,201,.18),0 2px 0 #050506;
+  --gem-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 0 -8px 14px rgba(40,20,120,.45),0 2px 0 #1d1250,0 0 18px rgba(124,92,255,.45);
+}
+html,body{background:#0B0B0D;font-size:13px}
+body{background-image:radial-gradient(rgba(255,255,255,.022) 1px,transparent 1px);background-size:4px 4px}
+
+/* ---- keys: every button is a translucent acrylic key ---- */
+button,.btn-link{background:var(--key);border:1px solid var(--key-edge);border-radius:8px;box-shadow:var(--key-shadow);color:var(--fg);transition:background .12s,box-shadow .12s,transform .05s}
+button:hover{background:linear-gradient(160deg,rgba(201,184,255,.22),rgba(74,47,201,.12));border-color:rgba(201,184,255,.34)}
+button:active{transform:translateY(1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -3px 8px rgba(74,47,201,.25),0 1px 0 #050506}
+button:disabled{opacity:.38;transform:none}
+button.quiet{background:transparent;border-color:transparent;box-shadow:none;color:var(--dim)}
+button.quiet:hover{background:var(--key);border-color:var(--key-edge);color:var(--fg)}
+/* the main key: solid gem, lit from inside */
+button.primary,button.on,#modeSwitch button.on,details.menu>summary.primary,#btnWizard,a.btn-link.primary,#tlBar .tool.on,
+#rvCheckStart,.ag-choices button,#rlSave,#pickOk{background:var(--sheen);border:1px solid rgba(255,255,255,.4);color:#fff;text-shadow:0 1px 1px rgba(30,10,80,.55);box-shadow:var(--gem-shadow)}
+button.primary:hover,#btnWizard:hover,#rvCheckStart:hover{filter:brightness(1.08)}
+button.danger{color:#ffb8c8}
+/* the review "check the fixes" key used to be orange: now the gem, so one colour means "do this" */
+#rvCheckStart{font-weight:700;border-radius:10px;padding:8px}
+
+/* ---- the body: matte rubber panels with a faint top light ---- */
+#top{background:#0F0F12;border-bottom:1px solid #050506;box-shadow:inset 0 -1px 0 rgba(201,184,255,.05)}
+#top .brand{color:var(--fg)}
+#rail{background:#0D0D10;border-right:1px solid #050506}
+#rail button{background:transparent;border:0;box-shadow:none}
+#rail button:hover{background:var(--key)}
+#rail button.on{background:var(--on);box-shadow:inset 0 0 0 1px rgba(201,184,255,.25),0 0 14px rgba(124,92,255,.25);color:#fff}
+#drawer,#right,#reviewSide,#reviewStrip,#tlPanel,#transport,#status{background:#111114;border-color:#050506}
+#reviewSide{box-shadow:inset 1px 0 0 rgba(201,184,255,.04)}
+#center,#viewport{background:radial-gradient(ellipse at 50% 42%,#17132A,#0A0A0C 64%)}
+#stageWrap{box-shadow:0 0 0 1px rgba(201,184,255,.22),0 0 60px rgba(124,92,255,.22)}
+.dhead{border-color:#050506}
+.rvCard,.ag-card,.card,.wz-feed,.wz-pick,.wz-reel,.setup-row,.rl-row:hover{background:#141417;border-color:#1F1F25}
+.rvCard{border-bottom:1px solid #050506}
+.wz-feed{background:linear-gradient(160deg,rgba(201,184,255,.06),rgba(74,47,201,.04));border:1px solid rgba(201,184,255,.18)}
+.wz-pick{background:#16161A;border:1px solid #24242B}
+
+/* ---- inputs: pressed into the rubber ---- */
+select,input[type=text],input[type=number],input[type=search],textarea{background:#08080A;border:1px solid #1F1F25;border-radius:7px;box-shadow:inset 0 2px 5px rgba(0,0,0,.7);color:var(--fg)}
+select:focus,input:focus,textarea:focus{outline:none;border-color:rgba(201,184,255,.55);box-shadow:inset 0 2px 5px rgba(0,0,0,.7),0 0 0 3px rgba(124,92,255,.22)}
+
+/* ---- the timecode and the playhead glow lilac ---- */
+.clock{color:var(--lilac);text-shadow:0 0 10px rgba(124,92,255,.75);font-weight:700}
+#playhead{background:var(--lilac);box-shadow:0 0 12px rgba(124,92,255,.9)}
+#playhead::before{border-top-color:var(--lilac)}
+.clipbox.sel{outline:2px solid var(--lilac);box-shadow:0 0 0 1px rgba(124,92,255,.6),0 0 14px rgba(124,92,255,.5)}
+.kflane .kf.on{outline-color:var(--lilac)}
+/* scene types in the gem's own range */
+.sspan.full,.rsScene.full{background:rgba(124,92,255,.78)}
+.sspan.stack,.rsScene.stack{background:rgba(74,47,201,.85)}
+.sspan.bubble,.rsScene.bubble{background:rgba(201,184,255,.62)}
+.sspan.none,.rsScene.none{background:rgba(110,108,124,.7)}
+.scenelist .srow i.full{background:#7C5CFF}.scenelist .srow i.stack{background:#4A2FC9}.scenelist .srow i.bubble{background:#C9B8FF}.scenelist .srow i.none{background:#6e6c7c}
+
+/* ---- notes: lilac pins, calm rows ---- */
+.nrow{border-radius:8px}.nrow:hover{background:#16161A}
+.nrow .nnum{background:var(--lilac);color:#1b1040;box-shadow:0 0 8px rgba(124,92,255,.6)}
+.rbadge{background:var(--lilac);color:#1b1040}
+
+/* ---- the agent ---- */
+.ag-you{background:linear-gradient(160deg,rgba(201,184,255,.26),rgba(74,47,201,.3));border:1px solid rgba(201,184,255,.25)}
+.ag-done{color:#9fe5c0}
+#agentBox.pop{background:#0F0F12;border:1px solid rgba(201,184,255,.25);box-shadow:0 24px 60px rgba(0,0,0,.7),0 0 30px rgba(124,92,255,.2)}
+
+/* ---- dialogs (new reel, rules, setup, pick) ---- */
+dialog{background:#101013;border:1px solid rgba(201,184,255,.22);border-radius:14px;box-shadow:0 30px 80px rgba(0,0,0,.75),0 0 40px rgba(124,92,255,.15);color:var(--fg)}
+dialog::backdrop{background:rgba(4,3,10,.72);backdrop-filter:blur(3px)}
+.wz-steps{background:#0D0D10}
+.wz-step.on{background:#16161A;border-color:#26262D}
+.wz-step.cur .wz-dot{background:var(--sheen);box-shadow:0 0 10px rgba(124,92,255,.6)}
+.wz-step.done .wz-dot{background:#2b2550;color:var(--lilac)}
+.rl-style.on,.pick-row.on{border-color:var(--lilac);background:var(--on);box-shadow:0 0 0 1px var(--lilac),0 0 16px rgba(124,92,255,.3)}
+.rl-switch input:checked + i{background:var(--sheen)}
+.pick-row.on .pick-radio{border-color:var(--lilac)}
+.wz-drop:hover,.wz-drop.over{border-color:var(--lilac);background:rgba(124,92,255,.08)}
+.wz-spin{border-color:var(--lilac);border-top-color:transparent}
+
+/* ---- small things ---- */
+#toast{background:#141417;border:1px solid rgba(201,184,255,.3);color:var(--fg);box-shadow:0 10px 30px rgba(0,0,0,.6),0 0 20px rgba(124,92,255,.25)}
+#rvResizer:hover,#rvResizer.on{background:linear-gradient(90deg,transparent 2px,var(--lilac) 2px,var(--lilac) 4px,transparent 4px)}
+::-webkit-scrollbar{width:10px;height:10px}::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#24242B;border-radius:6px;border:2px solid #0E0E11}::-webkit-scrollbar-thumb:hover{background:#3a3550}
+
+/* ---- notes in gem colours: LILAC = an open note (waiting for the agent),
+        glowing VIOLET = a fix to check (waiting for you), muted = checked ---- */
+.npin,.nrow .nnum,.notetick i,.rsPin{background:var(--lilac);color:#1b1040;border-color:#fff}
+.npin.tocheck,.nrow.tocheck .nnum,.rsPin.tocheck{background:var(--violet);color:#fff;box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 10px rgba(124,92,255,.8)}
+.rsPin.checked{background:#3a3846;color:#c9c6d6}
+.nbox{border-color:var(--lilac);background:rgba(201,184,255,.08)}.nbox.tocheck{border-color:var(--violet)}
+.narrow{stroke:var(--lilac)}.nhead{fill:var(--lilac)}
+.nrow.focus{background:rgba(124,92,255,.12);border-left-color:var(--lilac)}
+.ntag.check{background:var(--violet);color:#fff;box-shadow:0 0 8px rgba(124,92,255,.6)}.ntag.ok{background:#22302a;color:#a8e0c0}
+body.notemode #viewport{box-shadow:inset 0 0 0 2px var(--lilac)}
+#noteModeTag{background:var(--sheen);color:#fff}
+#btnNote.on{background:var(--sheen);color:#fff}
+#noteBox{background:#121215;border:1px solid rgba(201,184,255,.4);box-shadow:0 14px 40px rgba(0,0,0,.7),0 0 20px rgba(124,92,255,.2)}
+.rbadge{background:var(--lilac);color:#1b1040}
+
+/* ---- clip types: muted, still easy to tell apart; the pictures stay the brightest thing ---- */
+:root{--c-video:#3E4C8C;--c-image:#5A48A6;--c-text:#8A7240;--c-shape:#8A4A5E;--c-audio:#2F6656;--c-caption:#6B4FB4}
+
+/* lists made of buttons stay flat (only real actions are keys) */
+.wz-step,.wz-reel,.rl-style,.pick-row,.nrow,.list .it{box-shadow:none}
+.wz-step{background:transparent;border-color:transparent}
+.wz-step:hover{background:#16161A;border-color:#24242B}
+.wz-reel,.rl-style{background:#141417;border-color:#24242B}
+
+/* ---- NO gradient fills on keys (his note: the purple gradient looks cheap). The main key is
+        BACKLIT dark glass: a violet light behind smoked acrylic, a thin lilac edge, white text. ---- */
+button.primary,button.on,#modeSwitch button.on,details.menu>summary.primary,#btnWizard,a.btn-link.primary,#tlBar .tool.on,
+#rvCheckStart,.ag-choices button,#rlSave,#pickOk,#btnNote.on,#noteModeTag,.rl-switch input:checked + i{
+  background:rgba(124,92,255,.16);border:1px solid rgba(201,184,255,.42);color:#fff;text-shadow:none;
+  box-shadow:inset 0 0 18px rgba(124,92,255,.35),inset 0 1px 0 rgba(255,255,255,.14),0 0 14px rgba(124,92,255,.22),0 2px 0 #050506}
+button.primary:hover,#btnWizard:hover,#rvCheckStart:hover,.ag-choices button:hover{filter:none;background:rgba(124,92,255,.24);border-color:rgba(201,184,255,.6);box-shadow:inset 0 0 22px rgba(124,92,255,.45),inset 0 1px 0 rgba(255,255,255,.16),0 0 18px rgba(124,92,255,.3),0 2px 0 #050506}
+.wz-step.cur .wz-dot{background:rgba(124,92,255,.3);border:1px solid var(--lilac)}
+.ag-you{background:rgba(124,92,255,.18)}
+
+/* ======================= v3 SHELL (the approved E1 layout) ======================= */
+.v3only{display:none}
+body.v3 .v3only{display:inline-flex}
+body.v3 #top{height:52px;gap:12px;padding:0 14px;position:relative}
+/* the old controls stay in the page for the shell to press; the beginner never sees them */
+body.v3 #projectPick,body.v3 #btnNew,body.v3 #exportMenu,body.v3 #btnLog,body.v3 #btnWizard,body.v3 #btnRules,body.v3 #btnSetup,body.v3 #btnHelp{display:none}
+body.v3.mode-review #paletteBox{display:none}
+body.v3 #saveState{min-width:0;font-size:11px;order:9}
+/* the title */
+#reelTitle{background:transparent;border:0;box-shadow:none;font:700 15px "Segoe UI",Inter,sans-serif;color:var(--fg);padding:6px 8px;gap:8px;align-items:center;max-width:280px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reelTitle:hover{background:var(--key);box-shadow:none}
+#reelTitle i{font-style:normal;color:var(--dim);font-size:11px}
+/* the steps bar: plain words, a thin lilac progress line */
+#stepsBar{align-items:center;gap:2px;position:relative;padding-bottom:6px;margin-left:4px}
+#stepsBar:after{content:"";position:absolute;left:8px;right:8px;bottom:0;height:2px;border-radius:2px;background:linear-gradient(90deg,var(--lilac) 0 var(--prog,0%),#24242B var(--prog,0%) 100%);box-shadow:0 0 8px rgba(124,92,255,.35)}
+#stepsBar .stp{background:transparent;border:0;box-shadow:none;padding:5px 9px;font:600 12.5px "Segoe UI",Inter,sans-serif;color:#6f6c80;display:flex;gap:5px;align-items:center;border-radius:6px}
+#stepsBar .stp i{font-style:normal;color:var(--lilac);font-size:11px}
+#stepsBar .stp.d{color:#c9c6d8}
+#stepsBar .stp.c{color:#fff;background:rgba(124,92,255,.14);box-shadow:inset 0 0 0 1px rgba(201,184,255,.3)}
+#stepsBar .stp:hover{background:var(--key);color:#fff}
+/* Next, Advanced editor, gear */
+#btnNext{padding:8px 16px;font-weight:700;font-size:13px;white-space:nowrap}
+body.v3 #modeSwitch{order:8;display:flex}
+body.v3 #modeSwitch button{display:none;background:var(--key);padding:7px 12px;font-size:12.5px;color:#d9d6e8;text-shadow:none}
+body.v3.mode-review #modeSwitch button[data-mode="edit"],body.v3.mode-edit #modeSwitch button[data-mode="review"]{display:inline-flex}
+#btnNext{order:10}#btnGear{order:11;width:36px;height:34px;justify-content:center;align-items:center;font-size:16px;padding:0}
+body.v3 #top .spacer:first-of-type{order:7}
+/* the two menus */
+.v3menu{position:absolute;top:50px;z-index:50;min-width:280px;background:#121215;border:1px solid rgba(201,184,255,.22);border-radius:12px;padding:6px;display:flex;flex-direction:column;gap:1px;box-shadow:0 20px 50px rgba(0,0,0,.7),0 0 24px rgba(124,92,255,.15)}
+.v3menu[hidden]{display:none}
+#reelMenu{left:44px}#gearMenu{right:12px}
+.v3menu .mi{background:transparent;border:0;box-shadow:none;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:8px 10px;border-radius:8px}
+.v3menu .mi:hover{background:#1A1A20}
+.v3menu .mi b{font:600 13px "Segoe UI",Inter,sans-serif;color:var(--fg)}.v3menu .mi span{font-size:11.5px;color:var(--dim)}
+.v3menu .mi.on b{color:var(--lilac)}
+.v3menu .mi.strong{background:rgba(124,92,255,.12);box-shadow:inset 0 0 0 1px rgba(201,184,255,.25);margin-bottom:4px}
+.v3menu .mh{font:600 10.5px "Segoe UI",sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6f6c80;padding:8px 10px 2px}
+.v3menu hr{border:0;border-top:1px solid #222228;margin:4px 6px}
+/* Notes | Agent tabs */
+.rv-tabs{display:flex;gap:4px;padding:8px 10px 0;border-bottom:1px solid #050506;position:sticky;top:0;z-index:5;background:#111114;flex:none}
+.rv-tabs button{background:transparent;border:0;box-shadow:none;border-radius:0;padding:9px 12px;font:600 13.5px "Segoe UI",Inter,sans-serif;color:var(--dim);border-bottom:2px solid transparent;display:flex;gap:7px;align-items:center}
+.rv-tabs button.on{color:#fff;border-bottom-color:var(--lilac)}
+.rv-tabs b{min-width:18px;height:18px;border-radius:9px;padding:0 5px;background:var(--violet);color:#fff;font:700 10.5px sans-serif;display:grid;place-items:center;box-shadow:0 0 8px rgba(124,92,255,.6)}
+.rv-tabs b[hidden]{display:none}
+.rv-tabs i{width:7px;height:7px;border-radius:50%;display:none}
+#rvTabAgent.busy i{display:block;background:var(--lilac);animation:wzspin 1s linear infinite;border-radius:2px}
+#rvTabAgent.news i{display:block;background:var(--lilac);box-shadow:0 0 8px var(--violet)}
+#reviewSide.tab-notes #rvAgent{display:none}
+#reviewSide.tab-agent{overflow:hidden}
+#reviewSide.tab-agent > :not(.rv-tabs):not(#rvAgent){display:none}
+#reviewSide.tab-agent #rvAgent{position:static;flex:1;min-height:0;display:flex;flex-direction:column;box-shadow:none;border:0;margin:0}
+#reviewSide.tab-agent #agentBox{flex:1;min-height:0}
+#reviewSide.tab-agent #agentBox.compact .ag-log{height:auto;flex:1;resize:none;max-height:none}
+#reviewSide.tab-agent #agentBox.compact .ag-presets button span{display:block}
+#reviewSide.tab-agent #agentBox .ag-head{display:none}
+/* the render dialog */
+#dlgRender{width:520px;padding:22px 24px}#dlgRender h3{margin:0 0 4px;font-size:19px}
+.rd-opt{display:flex;gap:12px;align-items:flex-start;padding:13px 14px;margin:10px 0 0;border:1px solid #24242B;border-radius:10px;background:#141417;cursor:pointer}
+.rd-opt:has(input:checked){border-color:rgba(201,184,255,.55);background:rgba(124,92,255,.1)}
+.rd-opt input{accent-color:#7C5CFF;margin-top:3px}
+.rd-opt em{font-style:normal;font-size:10.5px;padding:1px 7px;border-radius:8px;background:rgba(124,92,255,.25);color:var(--lilac);margin-left:4px}
+.rd-opt small{color:var(--dim)}
+/* shortcuts live under the gear now; the review screen stays clean */
+body.v3 .rsHint{display:none}
+body.v3.mode-review #status{display:none}
+/* a long request in the chat: four lines, click to read it all */
+.ag-you{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}
+.ag-you.open{display:block}
+
+/* ======================= v3 TIMELINE: scene pictures + the agent pop-up ======================= */
+body.v3 #reviewStrip{position:relative;padding:10px 14px 12px;background:#0D0D10}
+body.v3 #rsWrap{height:118px}
+body.v3 #rsBar{top:22px;height:94px;background:#08080A;border-radius:8px;box-shadow:inset 0 2px 6px rgba(0,0,0,.7)}
+body.v3 .rsScene{background-color:#1A1A1F;border-right:2px solid #08080A}
+body.v3 .rsScene.th{background-size:cover;background-position:center 35%}
+body.v3 .rsScene.th:before{content:"";position:absolute;inset:0;background:linear-gradient(transparent 45%,rgba(5,4,12,.85))}
+body.v3 .rsScene b{position:absolute;left:5px;top:4px;font:700 10.5px "Segoe UI",sans-serif;color:#fff;text-shadow:0 1px 3px #000;z-index:1}
+body.v3 .rsScene .rsLine{position:absolute;left:5px;right:4px;bottom:4px;font:500 10px/1.25 "Segoe UI",sans-serif;color:#e7e3f5;z-index:1;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+body.v3 .rsScene.now{box-shadow:inset 0 0 0 2px var(--lilac),0 0 14px rgba(124,92,255,.5);z-index:2}
+body.v3 .rsScene:hover{filter:brightness(1.15)}
+body.v3 .rsScene.full,body.v3 .rsScene.stack,body.v3 .rsScene.bubble,body.v3 .rsScene.none,body.v3 .rsScene.cut{background-color:#1A1A1F}
+/* the pop-up on a scene */
+.scenepop{position:absolute;bottom:136px;width:340px;z-index:40;background:#121215;border:1px solid rgba(201,184,255,.35);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:9px;box-shadow:0 20px 50px rgba(0,0,0,.75),0 0 30px rgba(124,92,255,.22)}
+.scenepop:after{content:"";position:absolute;left:var(--arrow,50%);bottom:-7px;width:12px;height:12px;margin-left:-6px;background:#121215;border-right:1px solid rgba(201,184,255,.35);border-bottom:1px solid rgba(201,184,255,.35);transform:rotate(45deg)}
+.scenepop .sp-head{display:flex;gap:10px;align-items:center}
+.scenepop .sp-head img{width:34px;height:60px;object-fit:cover;border-radius:5px;flex:none}
+.scenepop .sp-head b{display:block;font:600 13.5px "Segoe UI",sans-serif;color:#fff}
+.scenepop .sp-head span{font-size:11.5px;line-height:1.35}
+.scenepop .sp-qa{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.scenepop .sp-qa button{padding:7px 8px;font-size:12.5px}
+.scenepop input{width:100%;padding:8px 10px}
+.scenepop .sp-busy{font-size:11px}
+
+/* ======================= v3 START: three doors, paste your script ======================= */
+.wz-doors{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+.wz-door{display:flex;flex-direction:column;align-items:flex-start;gap:8px;text-align:left;padding:18px 16px;min-height:200px;border-radius:12px;background:#141417;border:1px solid #24242B;box-shadow:none}
+.wz-door:hover{border-color:rgba(201,184,255,.4);background:#17171C}
+.wz-door.main{border-color:rgba(201,184,255,.45);background:rgba(124,92,255,.10);box-shadow:inset 0 0 24px rgba(124,92,255,.15)}
+.wz-door-ic{font-size:24px;color:var(--lilac)}
+.wz-door b{font:600 16px "Segoe UI",Inter,sans-serif;color:#fff}
+.wz-door .dim{font-size:12.5px;line-height:1.5}
+.wz-door-go{margin-top:auto;font:600 12.5px "Segoe UI",sans-serif;color:var(--lilac)}
+.wz-paste{width:100%;min-height:300px;flex:1;resize:vertical;font:15px/1.65 "Segoe UI",Inter,sans-serif;padding:14px 16px;user-select:text}
+
+/* ======================= v3 BOARD inside ravyn ======================= */
+#dlgWizard .wz-body{position:relative}
+.wz-board{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:12px 10px;margin-top:4px}
+.wz-frame{position:relative;display:flex;flex-direction:column;gap:4px;padding:0;background:transparent;border:0;box-shadow:none;text-align:left;border-radius:6px}
+.wz-frame img{width:100%;aspect-ratio:9/16;object-fit:cover;border-radius:6px;border:1px solid #26262D;display:block}
+.wz-frame:hover img{border-color:rgba(201,184,255,.6);box-shadow:0 0 14px rgba(124,92,255,.35)}
+.wz-frame.has img{border:2px solid var(--lilac);box-shadow:0 0 12px rgba(124,92,255,.45)}
+.wz-pin{position:absolute;right:-5px;top:-5px;width:20px;height:20px;border-radius:50%;background:var(--violet);color:#fff;font:700 11px sans-serif;font-style:normal;display:grid;place-items:center;box-shadow:0 0 8px rgba(124,92,255,.8)}
+.wz-fn{font:600 10.5px Consolas,monospace;color:var(--dim)}
+.wz-fl{font-size:10.5px;line-height:1.3;color:#c9c6d8;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:27px}
+.wz-fpop{position:absolute;z-index:30;width:340px;background:#121215;border:1px solid rgba(201,184,255,.4);border-radius:12px;padding:12px;display:flex;flex-direction:column;gap:8px;box-shadow:0 20px 50px rgba(0,0,0,.75),0 0 30px rgba(124,92,255,.22)}
+.wz-fpop b{font:600 13.5px "Segoe UI",sans-serif;color:#fff}
+.wz-fchips{display:grid;grid-template-columns:1fr 1fr;gap:6px}.wz-fchips button{padding:7px 8px;font-size:12px;text-align:left}
+.wz-fpop input{width:100%;padding:8px 10px}
+.wz-board-bar{position:sticky;bottom:-22px;margin:10px -26px -22px;padding:10px 26px 14px;background:#101013;border-top:1px solid #222228;display:flex;flex-direction:column;gap:6px}
+.wz-bnotes{display:flex;flex-wrap:wrap;gap:6px}
+.wz-bnote{font-size:12px;background:#17171C;border:1px solid #2a2a33;border-radius:8px;padding:3px 4px 3px 9px;display:inline-flex;align-items:center;gap:4px}
+.wz-bnote b{color:var(--lilac);font-weight:600}.wz-bnote button{padding:0 6px}
+/* the scene number is a "go to its start" button */
+body.v3 .rsScene b{cursor:pointer;padding:1px 6px;border-radius:5px;background:rgba(8,8,12,.62);border:1px solid rgba(201,184,255,.25);text-shadow:none}
+body.v3 .rsScene b:hover{background:rgba(124,92,255,.55);border-color:var(--lilac)}
+.scenepop .sp-start{flex:none;align-self:flex-start;padding:5px 9px;font-size:12px}
+
+/* ---- reel window, cleaner (12-01): the steps in a row across the top, the script as spoken lines */
+#dlgWizard .rl-body{flex-direction:column}
+#dlgWizard .wz-steps{width:auto;flex:none;flex-direction:row;align-items:center;gap:0;border-right:0;border-bottom:1px solid #1C1C22;padding:10px 26px;background:transparent;overflow:visible}
+#dlgWizard .wz-steps[hidden]{display:none}
+#dlgWizard .wz-step{flex:none;display:flex;flex-direction:row;align-items:center;gap:8px;padding:6px 12px 6px 7px;border-radius:999px;border:1px solid transparent;background:transparent;color:var(--dim);box-shadow:none}
+#dlgWizard .wz-step b{font-size:13px;font-weight:600}
+#dlgWizard .wz-step:hover{color:var(--fg);background:#131317}
+#dlgWizard .wz-step.on{color:var(--fg);background:#17171C;border-color:#2A2A33}
+#dlgWizard .wz-step.cur b{color:var(--lilac)}
+#dlgWizard .wz-dot{width:20px;height:20px;font-size:10.5px}
+.wz-link{flex:1 1 auto;height:1px;min-width:12px;margin:0 4px;background:#26262D}
+.wz-link.done{background:rgba(201,184,255,.35)}
+.wz-body .wz-tools{margin-top:14px}
+.wz-meta{color:var(--dim);font-size:12px}
+.wz-tools button.on{color:var(--lilac)}
+.wz-read{flex:1 1 0;min-height:320px;overflow:auto;display:flex;flex-direction:column;gap:1px;padding:4px 0;font-size:15px}
+.wz-row-ln{display:grid;grid-template-columns:48px 1fr auto;gap:14px;align-items:baseline;padding:9px 12px;border-radius:8px}
+.wz-row-ln:hover{background:#131317}
+.wz-t{font:600 11px/1 Consolas,ui-monospace,monospace;color:#66617A;letter-spacing:.04em}
+.wz-body p.wz-ln{margin:0;max-width:none;font-size:1em;line-height:1.5;color:#ECECF2}
+.wz-ln mark{background:none;color:var(--lilac);font-weight:700}
+.wz-feel{font-size:11.5px;color:#77728A;white-space:nowrap}
+.wz-row-ln.hook{background:rgba(124,92,255,.07);border:1px solid rgba(201,184,255,.16);padding:14px 12px;margin-bottom:8px}
+.wz-row-ln.hook .wz-t{color:var(--lilac)}
+.wz-body .wz-row-ln.hook p.wz-ln{font-size:1.3em;font-weight:600}
+.wz-body pre.wz-script.mono{flex:1 1 0;height:auto;min-height:220px;resize:none;font-size:13px}
+.wz-ask{display:flex;gap:8px;align-items:center;padding:5px 5px 5px 14px;background:#111114;border:1px solid #24242B;border-radius:12px;margin-top:10px;flex:none}
+.wz-ask:focus-within{border-color:rgba(201,184,255,.4)}
+.wz-ask input{flex:1;min-width:0;background:transparent !important;border:0 !important;outline:0;box-shadow:none !important;font-size:14px;padding:6px 0 !important}
+#dlgWizard .wz-body{padding-top:10px}
+
+/* ---- review panel A: picture cards (board-ravyn-panels.png, picked 12-01) */
+#reviewSide > #rvScene,#reviewSide > #rvCheckStart,#reviewSide > #rvCheck,#reviewSide > .dhead,#reviewSide > .row,#reviewSide > .notelist{display:none !important}
+.gem{display:inline-block;width:16px;height:16px;flex:none;border-radius:5px;background:conic-gradient(from 200deg,#C9B8FF,#7C5CFF,#4A2FC9,#C9B8FF);box-shadow:0 0 10px rgba(124,92,255,.5);transform:rotate(45deg) scale(.72)}
+.rvn{display:flex;flex-direction:column;gap:12px;padding:14px 14px 16px;flex:1;min-height:0;overflow:auto}
+#reviewSide.tab-agent .rvn{display:none}
+.rvn-seg{display:flex;gap:2px;padding:3px;background:#0C0C0F;border:1px solid #202027;border-radius:10px;flex:none}
+.rvn-seg button{flex:1;background:transparent;border:0;box-shadow:none;color:var(--dim);font-size:12.5px;font-weight:600;padding:6px 0;border-radius:7px}
+.rvn-seg button b{margin-left:5px;color:var(--lilac)}
+.rvn-seg button.on{background:#1D1B27;color:var(--fg);box-shadow:inset 0 1px 0 rgba(255,255,255,.06),0 0 0 1px rgba(201,184,255,.18)}
+.rvn-list{display:flex;flex-direction:column;gap:10px}
+.rvn-card{position:relative;display:flex;gap:11px;padding:10px;background:#151519;border:1px solid #202027;border-radius:12px;cursor:pointer;transition:border-color .2s,box-shadow .2s,background .2s}
+.rvn-card:hover{border-color:#2C2A36}
+.rvn-card.on{cursor:default;border-color:rgba(201,184,255,.38);box-shadow:0 0 0 1px rgba(201,184,255,.08),0 0 26px rgba(124,92,255,.14)}
+.rvn-card.done{opacity:.72}
+.rvn-pic{position:relative;flex:none}
+.rvn-pic img,.rvn-nopic{width:56px;height:100px;border-radius:8px;object-fit:cover;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.07);background:#0d0d10}
+.rvn-card.on .rvn-pic img,.rvn-card.on .rvn-nopic{width:84px;height:150px;box-shadow:0 0 0 1px rgba(201,184,255,.4),0 0 20px rgba(124,92,255,.3)}
+.rvn-pic img{transition:width .25s cubic-bezier(.2,.8,.2,1),height .25s cubic-bezier(.2,.8,.2,1)}
+.rvn-nopic{display:grid;place-items:center;color:var(--dim);font-weight:700}
+.rvn-pic i{position:absolute;top:-6px;left:-6px;width:20px;height:20px;border-radius:50%;background:var(--violet);color:#fff;font:700 11px/20px "Segoe UI",system-ui;text-align:center;font-style:normal;box-shadow:0 0 10px rgba(124,92,255,.7)}
+.rvn-card.open .rvn-pic i{background:#ffb86b;color:#1a1206;box-shadow:0 0 10px rgba(255,184,107,.5)}
+.rvn-card.done .rvn-pic i{background:#2d6b4a}
+.rvn-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:5px}
+.rvn-head{display:flex;gap:8px;align-items:center}
+.rvn-t{font:600 11px/1 Consolas,monospace;color:var(--lilac)}
+.rvn-sc{font-size:12px;color:var(--dim)}
+.rvn-tag{margin-left:auto;font-size:10px;font-weight:700;letter-spacing:.05em;border-radius:5px;padding:2px 6px;color:var(--lilac);background:rgba(124,92,255,.14)}
+.rvn-tag.open{color:#ffcf99;background:rgba(255,184,107,.12)}
+.rvn-tag.done{color:#9fe5c0;background:rgba(127,212,160,.1)}
+.rvn-note{font-size:15px;font-weight:600;line-height:1.35;color:var(--fg);overflow-wrap:anywhere}
+.rvn-still{font-size:12.5px;color:#ffcf99}
+.rvn-reply{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;line-height:1.42;color:#c8c3d8}
+.rvn-reply .gem{margin-top:1px}
+.rvn-card:not(.on) .rvn-reply > span:last-child{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.rvn-keys{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rvn-keys button{padding:5px 10px;font-size:12px;border-radius:8px}
+.rvn-keys button i{font-style:normal}
+.rvn-keys .good{border-color:rgba(127,212,160,.4)}.rvn-keys .good i{color:#7fd4a0}
+.rvn-keys .bad i{color:#ff8a9a}
+.rvn-keys input{flex-basis:100%;margin-top:2px;background:#0A0A0C;border:1px solid #26242E;border-radius:8px;padding:7px 10px;font-size:13px}
+.rvn-empty{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:34px 18px;border:1px dashed #26242E;border-radius:12px;color:var(--dim)}
+.rvn-empty i{font-style:normal;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-size:18px;color:var(--lilac);background:rgba(124,92,255,.1);box-shadow:0 0 18px rgba(124,92,255,.18)}
+.rvn-empty b{color:var(--fg);font-size:14px}.rvn-empty span{font-size:12.5px;max-width:250px}
+.rvn-add{margin-top:auto;flex:none;background:transparent !important;border:1px dashed #2C2A36 !important;box-shadow:none !important;border-radius:12px;padding:11px;color:var(--dim);font-weight:600}
+.rvn-add:hover{color:var(--fg);border-color:rgba(201,184,255,.4) !important}
+/* motion: cards slide in, Good pops a check and the card slides away */
+@keyframes rvnIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes rvnPass{0%{transform:none}25%{transform:scale(1.015);border-color:rgba(127,212,160,.7);box-shadow:0 0 30px rgba(127,212,160,.25)}100%{opacity:0;transform:translateX(40px)}}
+@keyframes rvnPop{0%{opacity:0;transform:translate(-50%,-50%) scale(.3)}45%{opacity:1;transform:translate(-50%,-50%) scale(1.15)}100%{opacity:0;transform:translate(-50%,-50%) scale(1)}}
+.rvn-card.in{animation:rvnIn .32s cubic-bezier(.2,.8,.2,1) both}
+.rvn-card.pass{animation:rvnPass .43s cubic-bezier(.4,0,.2,1) forwards;pointer-events:none}
+.rvn-pop{position:absolute;left:50%;top:50%;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-size:26px;font-weight:700;color:#0c1f15;background:#7fd4a0;box-shadow:0 0 30px rgba(127,212,160,.6);animation:rvnPop .43s ease-out forwards}
+
+/* ---- agent tab A: a calm chat, pictures in the answers, quick actions as chips */
+#agentBox{display:flex;flex-direction:column}
+#agentBox .ag-log{order:1}#agentBox .ag-presets{order:2}#agentBox .ag-input{order:3}#agentBox .ag-hint{order:4}
+.ag-log{gap:12px !important;padding:14px !important}
+.ag-log > *{flex:none}
+.ag-you{max-width:82%;background:#1C1830 !important;border:1px solid rgba(201,184,255,.2) !important;border-radius:14px 14px 4px 14px !important;padding:8px 12px !important;line-height:1.45}
+.ag-said{display:flex;gap:9px;align-items:flex-start;line-height:1.5}
+.ag-said > .gem{margin-top:2px}
+.ag-body{flex:1;min-width:0;white-space:pre-wrap}
+.ag-who{font-size:11.5px;color:var(--dim);margin-bottom:2px;white-space:normal}
+.ag-scs{display:flex;flex-direction:column;gap:6px;margin-top:8px;white-space:normal}
+.ag-sc{display:flex;gap:9px;align-items:center;text-align:left;padding:6px !important;background:#131217 !important;border:1px solid #202027 !important;border-radius:10px !important;box-shadow:none !important}
+.ag-sc:hover{border-color:rgba(201,184,255,.35) !important}
+.ag-sc img{width:32px;height:57px;border-radius:6px;object-fit:cover;flex:none}
+.ag-sc > span{display:flex;flex-direction:column;min-width:0;font-size:12.5px}
+.ag-sc .dim{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11.5px}
+.ag-step{font-size:12px !important}
+@keyframes agShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+.ag-step.ag-work{display:block;background:linear-gradient(90deg,#9c88e6 0%,#efeaff 50%,#9c88e6 100%) 0 0/200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:agShimmer 2.2s linear infinite}
+.ag-step.ag-work::before{content:"◆  " !important;-webkit-text-fill-color:#7C5CFF}
+.ag-done{align-self:flex-start;font-size:11.5px !important;color:#9fe5c0 !important;background:rgba(127,212,160,.08);border-radius:20px;padding:2px 9px}
+#agentBox .ag-presets{display:flex !important;flex-wrap:wrap;gap:6px !important;padding:2px 14px 10px !important}
+#agentBox .ag-presets button{padding:5px 11px !important;border-radius:20px !important;background:#141319 !important;border:1px solid #27252F !important;box-shadow:none !important;font-size:12px}
+#agentBox .ag-presets button:hover{border-color:rgba(201,184,255,.4) !important}
+#agentBox .ag-presets button b{font-weight:500}
+#agentBox .ag-presets button span{display:none !important}
+#agentBox .ag-input{margin:0 14px 14px;background:#0A0A0C;border:1px solid #202027;border-radius:13px;padding:10px 12px 8px}
+#agentBox .ag-input:focus-within{border-color:rgba(201,184,255,.4)}
+#agentBox .ag-input textarea{background:transparent !important;border:0 !important;box-shadow:none !important;outline:0;resize:none;padding:0 !important;min-height:42px}
+#agentBox .ag-input select{border-radius:20px;font-size:12px;padding:3px 8px}
+@media (prefers-reduced-motion:reduce){.rvn-card.in,.rvn-card.pass,.rvn-pop,.ag-step.ag-work{animation:none !important}}
+#agentBox .ag-presets button{width:auto !important;flex:none !important;display:inline-flex !important;align-items:center;min-height:0 !important;text-align:center}
+.ag-you{-webkit-line-clamp:3 !important}
+#agentBox .ag-presets{flex-direction:row !important}
+
+/* ---- 2 · STUDIO LIGHT (board-ravyn-alive.png, picked 12-01): a lit room, not a flat screen */
+#center,#viewport{background:
+  radial-gradient(ellipse 55% 65% at 50% -4%,rgba(201,184,255,.15),transparent 70%),
+  radial-gradient(ellipse 80% 55% at 50% 108%,rgba(74,47,201,.14),transparent 70%),
+  #09090B}
+#viewport::before{content:"";position:absolute;left:50%;top:-40px;width:min(760px,90%);height:72%;transform:translateX(-50%);pointer-events:none;
+  background:conic-gradient(from 158deg at 50% 0%,transparent 0deg,rgba(201,184,255,.085) 22deg,transparent 44deg);filter:blur(8px)}
+#stageWrap{box-shadow:0 0 0 1px rgba(255,255,255,.13),0 -1px 0 rgba(255,255,255,.35),0 40px 80px rgba(0,0,0,.65),0 0 70px rgba(124,92,255,.16)}
+#top{background:linear-gradient(#17161D,#0F0F12) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05),inset 0 -1px 0 rgba(201,184,255,.05)}
+#reviewSide{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0) 160px),#111114 !important;box-shadow:inset 1px 0 0 rgba(255,255,255,.045)}
+body.v3 #reviewStrip{background:linear-gradient(180deg,#131217,#0B0B0E) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04)}
+.rvn-card{background:linear-gradient(180deg,#19181F,#131317);box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.rvn-card.on{box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px rgba(201,184,255,.08),0 0 26px rgba(124,92,255,.14)}
+/* keys lift a hair under the finger */
+button{transition:transform .14s cubic-bezier(.2,.8,.2,1),border-color .2s,box-shadow .2s,background .2s,color .2s}
+button:not(:disabled):hover{transform:translateY(-1px)}
+button:not(:disabled):active{transform:translateY(0)}
+#rsBar button,.rsScene,.rvn-seg button:hover,.wz-step:hover{transform:none}
+/* the playhead: a lit beam */
+#rsHead{background:var(--lilac) !important;box-shadow:0 0 10px var(--violet) !important;width:2px}
+#rsHead::after{content:"";position:absolute;top:0;bottom:0;left:-15px;width:32px;background:linear-gradient(90deg,transparent,rgba(201,184,255,.16),transparent);pointer-events:none}
+#rsHead::before{content:"";position:absolute;top:-4px;left:-4px;width:10px;height:10px;border-radius:2px;background:var(--lilac);transform:rotate(45deg);box-shadow:0 0 10px var(--violet)}
+/* panels slide in when you switch tabs */
+@keyframes paneIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+#reviewSide.tab-notes .rvn,#reviewSide.tab-agent #rvAgent{animation:paneIn .26s cubic-bezier(.2,.8,.2,1)}
+
+/* ---- 4 · ALIVE DETAILS: your voice, the captions, the scene name, the agent at work */
+body.v3 #rsWrap{height:162px}
+body.v3 #rsBar{height:82px}
+#rsVoice{position:absolute;left:0;right:0;top:110px;height:26px;pointer-events:none}
+#rsVoice canvas{position:absolute;left:0;top:0}
+#rsWaveClip{position:absolute;left:0;top:0;bottom:0;width:0;overflow:hidden}
+#rsCaps{position:absolute;left:0;right:0;top:140px;height:20px;display:flex;gap:7px;justify-content:center;align-items:center;overflow:hidden;white-space:nowrap;font-size:12.5px;color:#5F5B6E;pointer-events:none}
+#rsCaps span{transition:color .15s,text-shadow .15s}
+#rsCaps span.past{color:#8a8699}
+#rsCaps span.lit{color:#fff;text-shadow:0 0 10px rgba(124,92,255,.9);font-weight:600}
+body.v3 #rsHead{bottom:28px}
+/* passed scenes wear a check; note pins glow, the ones to check pulse */
+.rsV{top:4px !important;right:4px !important;width:16px;height:16px;border-radius:50%;display:grid;place-items:center;font:700 10px/1 "Segoe UI",system-ui !important;color:#0c1f15 !important;background:#7fd4a0;box-shadow:0 0 8px rgba(127,212,160,.6);z-index:2;animation:vPop .35s cubic-bezier(.2,.8,.2,1)}
+.rsScene.v-bad .rsV{background:#ff8a9a;color:#2a0b10 !important;box-shadow:0 0 8px rgba(255,138,154,.5)}
+@keyframes vPop{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}
+.rsPin{box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 10px rgba(201,184,255,.6)}
+@keyframes pinPulse{0%,100%{box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 8px rgba(124,92,255,.7)}50%{box-shadow:0 0 0 2px rgba(0,0,0,.45),0 0 0 5px rgba(124,92,255,.22),0 0 16px rgba(124,92,255,.95)}}
+.rsPin.tocheck{animation:pinPulse 1.8s ease-in-out infinite}
+/* the scene you are on, named on the picture */
+#askTag{position:absolute;z-index:5;top:14px;left:16px;font-size:11px;font-weight:700;letter-spacing:.06em;color:var(--lilac);background:rgba(10,10,12,.7);border:1px solid rgba(201,184,255,.22);border-radius:6px;padding:3px 9px;pointer-events:none;backdrop-filter:blur(6px)}
+#askTag.swap{animation:tagSwap .3s cubic-bezier(.2,.8,.2,1)}
+@keyframes tagSwap{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+body:not(.mode-review) #askTag{display:none}
+/* the agent at work: the gem breathes, a pill says what it is doing */
+@keyframes gemBreathe{0%,100%{filter:drop-shadow(0 0 2px rgba(124,92,255,.5))}50%{filter:drop-shadow(0 0 10px rgba(124,92,255,1)) drop-shadow(0 0 18px rgba(201,184,255,.5))}}
+body.agent-busy #top .brand img{animation:gemBreathe 1.8s ease-in-out infinite}
+#agentPill{display:inline-flex;align-items:center;gap:7px;max-width:300px;padding:4px 11px 4px 9px;border-radius:20px;font-size:11.5px;font-weight:600;color:var(--lilac);background:rgba(124,92,255,.1);border:1px solid rgba(201,184,255,.25);box-shadow:none;white-space:nowrap;overflow:hidden}
+#agentPill[hidden]{display:none}
+#agentPill span{overflow:hidden;text-overflow:ellipsis}
+#agentPill i{width:7px;height:7px;flex:none;border-radius:50%;background:var(--violet);animation:pinPulse 1.4s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){button:not(:disabled):hover{transform:none}.rsV,.rsPin.tocheck,#askTag.swap,body.agent-busy #top .brand img,#agentPill i,#reviewSide .rvn,#rvAgent{animation:none !important}}
+
+/* the agent pop-up opens on purpose (12-01): the Ask key on the scene you are on, and the scene tag */
+.rsAsk{position:absolute;right:4px;bottom:4px;z-index:3;display:none;padding:2px 7px !important;font-size:10.5px !important;font-weight:700;border-radius:6px !important;color:#fff !important;background:rgba(26,22,40,.88) !important;border:1px solid rgba(201,184,255,.55) !important;box-shadow:0 0 10px rgba(124,92,255,.45) !important;white-space:nowrap;cursor:pointer}
+.rsScene.now .rsAsk,.rsScene:hover .rsAsk{display:block}
+.rsAsk:hover{background:rgba(124,92,255,.45) !important}
+#askTag{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:8px;padding:4px 10px !important;font-weight:600 !important;letter-spacing:0 !important;font-size:12px !important;color:var(--fg) !important}
+#askTag[hidden]{display:none}
+#askTag b{color:var(--lilac);font-weight:700;letter-spacing:.04em}
+#askTag span{color:#efeaff;padding-left:8px;border-left:1px solid rgba(201,184,255,.25)}
+#askTag:hover{border-color:rgba(201,184,255,.6) !important;box-shadow:0 0 16px rgba(124,92,255,.35)}
+/* the transport line "scene N of M · state" is for the full editor; the review view has the Ask tag */
+body.mode-review #transport #sceneTag{display:none}
+
+/* ---- the reel switcher (12-01): looks like a key you can press, with the reel's picture; + New reel next to it */
+#reelTitle{display:flex !important;align-items:center;gap:10px !important;max-width:320px !important;padding:4px 10px 4px 4px !important;border-radius:10px !important;background:#141319 !important;border:1px solid #29272F !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.05) !important;overflow:hidden}
+#reelTitle:hover{border-color:rgba(201,184,255,.45) !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.07),0 0 16px rgba(124,92,255,.2) !important}
+#reelPic{width:24px;height:38px;border-radius:5px;object-fit:cover;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.1)}
+#reelPic[hidden]{display:none}
+#reelTitle .rt-txt{display:flex;flex-direction:column;align-items:flex-start;min-width:0;line-height:1.15;text-align:left}
+#reelTitle small{font:700 9.5px/1.2 "Segoe UI",system-ui;letter-spacing:.09em;color:var(--lilac)}
+#reelTitle b{font:700 14px/1.25 "Segoe UI",Inter,sans-serif;color:var(--fg);max-width:240px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#reelTitle i{font-size:12px !important;color:var(--lilac) !important;margin-left:2px}
+#btnNewReel{flex:none;padding:7px 12px;border-radius:10px;font-weight:600;font-size:12.5px;white-space:nowrap;color:#efeaff;background:#17161D;border:1px dashed rgba(201,184,255,.4);box-shadow:none}
+#btnNewReel:hover{border-style:solid;border-color:rgba(201,184,255,.6);box-shadow:0 0 14px rgba(124,92,255,.25)}
+/* the menu: new reel on top, then every reel as a card with its picture */
+#reelMenu{width:420px;max-height:min(620px,80vh);overflow:auto;padding:8px}
+#reelMenu .rm-new{flex-direction:row !important;align-items:center !important;gap:12px !important;padding:10px !important;border:1px dashed rgba(201,184,255,.35) !important;border-radius:10px !important;margin-bottom:4px}
+#reelMenu .rm-new i{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;font-style:normal;font-size:20px;color:var(--lilac);background:rgba(124,92,255,.12);flex:none}
+#reelMenu .rm-new div{display:flex;flex-direction:column}
+#reelMenu .mh{padding:8px 4px 6px;font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--dim);text-transform:uppercase}
+.rm-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.rm-reel{display:flex;gap:10px;align-items:center;text-align:left;padding:7px !important;border-radius:10px !important;background:#16151B !important;border:1px solid #232129 !important;box-shadow:none !important;min-width:0}
+.rm-reel:hover{border-color:rgba(201,184,255,.4) !important}
+.rm-reel.on{border-color:rgba(201,184,255,.55) !important;box-shadow:0 0 0 1px rgba(201,184,255,.1),0 0 16px rgba(124,92,255,.18) !important}
+.rm-reel img,.rm-nopic{width:40px;height:71px;border-radius:6px;object-fit:cover;flex:none;background:#0d0d10;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.rm-nopic{display:grid;place-items:center;font-weight:700;color:var(--dim)}
+.rm-reel div{display:flex;flex-direction:column;min-width:0;gap:2px}
+.rm-reel small{font:700 9.5px/1.2 "Segoe UI",system-ui;letter-spacing:.08em;color:var(--lilac)}
+.rm-reel b{font-size:13px;line-height:1.3;color:var(--fg);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+
+/* ---- the look (12-01): your agent picks, your words, a reel you like, or one of ours */
+.wz-looks{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:4px 0 6px}
+.wz-look{display:flex;flex-direction:column;align-items:flex-start;gap:5px;text-align:left;padding:14px 14px 13px !important;border-radius:12px !important;background:#141418 !important;border:1px solid #24232B !important;box-shadow:inset 0 1px 0 rgba(255,255,255,.04) !important;min-height:118px}
+.wz-look:hover{border-color:rgba(201,184,255,.4) !important}
+.wz-look.on{border-color:rgba(201,184,255,.6) !important;background:rgba(124,92,255,.1) !important;box-shadow:inset 0 0 22px rgba(124,92,255,.18),0 0 18px rgba(124,92,255,.18) !important}
+.wz-look i{font-style:normal;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-size:15px;color:var(--lilac);background:rgba(124,92,255,.14)}
+.wz-look b{font-size:14px;color:var(--fg)}
+.wz-look span{font-size:12px;line-height:1.4;color:var(--dim)}
+.wz-brief{max-width:none;font-size:14px;padding:10px 12px;border-radius:10px}
+.wz-ours{margin-top:16px !important;color:var(--dim);font-size:12px;letter-spacing:.06em;text-transform:uppercase}
+.wz-body textarea.wz-brief{min-height:86px !important;height:auto !important;border-radius:10px !important;resize:vertical;line-height:1.5}
+
+/* ---- updates (12-01): a calm bar under the top bar, only when a newer ravyn exists */
+#updateBar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:linear-gradient(90deg,rgba(124,92,255,.16),rgba(124,92,255,.05) 60%,transparent);border-bottom:1px solid rgba(201,184,255,.18);font-size:13px;animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+#updateBar b{color:var(--fg)}#updateBar .dim{font-size:12px}
+#updateBar button{padding:4px 12px;font-size:12px;border-radius:8px}
+#updateBar button.primary{margin-left:auto}
+.upd-spin{width:12px;height:12px;flex:none;border:2px solid var(--violet);border-top-color:transparent;border-radius:50%;animation:wzspin .8s linear infinite}
+.upd-notes{width:min(560px,92vw);padding:18px 20px}
+.upd-notes h3{margin:0 0 10px}
+.upd-notes pre{white-space:pre-wrap;font:13px/1.55 "Segoe UI",system-ui,sans-serif;max-height:50vh;overflow:auto;background:#0D0D10;border:1px solid #202027;border-radius:10px;padding:12px 14px;margin:0 0 12px;color:#d6d1e6}
+
+/* ---- the agent's progress box in the reel window (12-01): readable, resizable, and it never moves the window */
+#dlgWizard .wz-feed{flex:none;max-width:none;min-height:150px;display:flex;flex-direction:column;gap:0;padding:0;overflow:hidden;resize:vertical}
+#dlgWizard .wz-feed.closed{min-height:0;height:auto !important;resize:none}
+#dlgWizard .wz-feed.big{height:min(70vh,720px) !important;resize:none}
+.wz-feed-top{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 14px;border-bottom:1px solid rgba(201,184,255,.12);flex:none}
+#dlgWizard .wz-feed.closed .wz-feed-top{border-bottom:0}
+.wz-feed-top .wz-feed-head{flex:1;min-width:0}
+.wz-feed-big{flex:none;padding:3px 10px !important;font-size:12px !important;border-radius:8px !important}
+.wz-feed-text{flex:1;min-height:0;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:9px;font-size:13.5px;line-height:1.55}
+#dlgWizard .wz-feed.big .wz-feed-text{font-size:14.5px}
+
+/* ---- a new board is ready (12-01) */
+#boardBar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:linear-gradient(90deg,rgba(127,212,160,.12),rgba(124,92,255,.06) 60%,transparent);border-bottom:1px solid rgba(201,184,255,.18);font-size:13px;animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+#boardBar b{color:var(--fg)}#boardBar .dim{font-size:12px}
+#boardBar button{padding:4px 12px;font-size:12px;border-radius:8px}
+#boardBar button.primary{margin-left:auto}
+.ag-board{margin-top:8px;padding:5px 12px !important;font-size:12.5px;border-radius:8px}
+
+/* ---- "Review on the big screen" (12-01): the editor is the better place to review */
+.wz-bigreview{display:flex;align-items:center;gap:14px;padding:13px 14px;margin:2px 0 6px;border-radius:12px;background:linear-gradient(100deg,rgba(124,92,255,.16),rgba(124,92,255,.05));border:1px solid rgba(201,184,255,.35);box-shadow:0 0 22px rgba(124,92,255,.12)}
+.wz-bigreview > i{font-style:normal;width:36px;height:36px;flex:none;border-radius:10px;display:grid;place-items:center;color:var(--lilac);background:rgba(124,92,255,.18)}
+.wz-bigreview > div{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.wz-bigreview b{font-size:14px;color:var(--fg)}.wz-bigreview span{font-size:12.5px;color:#c8c3d8;line-height:1.4}
+.wz-bigreview button{flex:none;padding:8px 16px !important}
+
+/* ---- board stills on the big screen (12-01): Board stills | Animated, notes pin the same way */
+#boardStill{position:absolute;left:0;top:0;width:1080px;height:1920px;object-fit:cover;background:#000;z-index:1}
+#boardStill[hidden]{display:none}
+#notePins{z-index:2}
+#viewSwitch{position:absolute;z-index:6;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:2px;padding:3px;border-radius:10px;background:rgba(10,10,12,.78);border:1px solid rgba(201,184,255,.25);backdrop-filter:blur(6px)}
+#viewSwitch[hidden]{display:none}
+#viewSwitch button{background:transparent !important;border:0 !important;box-shadow:none !important;padding:5px 12px !important;font-size:12px;font-weight:600;color:var(--dim);border-radius:7px !important;transform:none !important}
+#viewSwitch button.on{background:#1D1B27 !important;color:var(--fg);box-shadow:0 0 0 1px rgba(201,184,255,.3) !important}
+body.view-board #askTag b::after{content:" · still";color:var(--dim);font-weight:600}
+
+/* ---- paused while your agent rebuilds the reel (12-01) */
+#lockBar{display:flex;align-items:center;gap:10px;padding:7px 14px;background:linear-gradient(90deg,rgba(255,184,107,.13),rgba(124,92,255,.05) 60%,transparent);border-bottom:1px solid rgba(255,184,107,.22);font-size:13px;animation:paneIn .3s cubic-bezier(.2,.8,.2,1)}
+#lockBar b{color:var(--fg);white-space:nowrap}#lockBar .dim{font-size:12px}
+body.locked #btnNote,body.locked .rvn-add,body.locked .rvn-keys button,body.locked .rvn-card .rvn-keys input,body.locked .wz-frame{opacity:.45;cursor:not-allowed}
+body.locked #rvAgent .ag-presets button{opacity:.5}
+
+/* ---- queued messages (12-01): send while your agent works, it goes when it's done */
+.ag-queued{opacity:.85;border-style:dashed !important;-webkit-line-clamp:unset !important;display:block !important}
+.ag-qtag{display:block;font-size:10.5px;font-weight:700;letter-spacing:.04em;color:var(--lilac);margin-bottom:3px}
+.ag-qkeys{display:flex;gap:4px;justify-content:flex-end;margin-top:4px}
+.ag-qkeys button{padding:2px 8px !important;font-size:11.5px}
+#agentNow{font-size:12px;padding:5px 10px}
+
+/* ---- "Made in this answer" (12-01): see what your agent made, and use it */
+.mk{display:flex;flex-direction:column;gap:8px;margin:2px 0 4px 25px;padding:10px;border-radius:12px;background:#121117;border:1px solid #232129}
+.mk-h{font-size:10.5px;font-weight:700;letter-spacing:.07em;color:var(--dim);text-transform:uppercase}
+.mk-style{display:flex;gap:10px;align-items:stretch;padding:8px;border-radius:10px;background:rgba(124,92,255,.08);border:1px solid rgba(201,184,255,.3)}
+.mk-style img{width:96px;max-height:170px;object-fit:cover;border-radius:8px;cursor:zoom-in;flex:none;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.mk-sb{display:flex;flex-direction:column;gap:3px;min-width:0}
+.mk-sb small{font:700 9.5px/1.2 "Segoe UI",system-ui;letter-spacing:.08em;color:var(--lilac)}
+.mk-sb b{font-size:15px;color:var(--fg)}
+.mk-keys{display:flex;flex-wrap:wrap;gap:5px;margin-top:auto}
+.mk-keys button{padding:4px 10px !important;font-size:12px;border-radius:8px}
+.mk-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
+.mk-img{padding:0 !important;border:0 !important;background:none !important;box-shadow:none !important;cursor:zoom-in}
+.mk-img img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:7px;display:block;box-shadow:0 0 0 1px rgba(255,255,255,.08)}
+.mk-more{align-self:center;font-size:12px;color:var(--dim);text-align:center}
+.mk-vid{width:100%;max-height:300px;border-radius:9px;background:#000}
+.mk-row{display:flex;align-items:center;gap:8px;font-size:12.5px}
+.mk-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mk-row button{padding:3px 10px !important;font-size:12px}
+.mk-other summary{cursor:pointer;font-size:12px;color:var(--dim)}
+.mk-big{max-width:92vw;max-height:92vh;padding:0;background:#000;border:1px solid rgba(201,184,255,.3);border-radius:12px;overflow:hidden}
+.mk-big::backdrop{background:rgba(5,5,7,.8)}
+.mk-big img,.mk-big video{display:block;max-width:92vw;max-height:92vh;object-fit:contain}
+.mk-close{position:absolute;top:8px;right:8px;background:rgba(0,0,0,.6) !important}
+
+/* ---- every chat kept (12-01): Chat: <name> ▾ · + New */
+#agentChats{display:flex;align-items:center;gap:6px;padding:8px 14px 2px;flex:none;order:0}
+#agentChats:empty{display:none}
+.ac-pick{display:flex;align-items:center;gap:6px;min-width:0;max-width:78%;padding:5px 10px !important;border-radius:9px !important;background:#141319 !important;border:1px solid #27252F !important;box-shadow:none !important;font-size:12.5px}
+.ac-pick b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600;color:var(--fg)}
+.ac-pick .dim{font-size:11.5px;white-space:nowrap}
+.ac-pick:hover{border-color:rgba(201,184,255,.4) !important}
+.ac-new{padding:5px 10px !important;font-size:12px}
+#agentChatMenu{position:fixed;width:320px;max-height:60vh;overflow:auto;z-index:80}
+#agentChatMenu .ac-row{display:flex;align-items:center;gap:2px;border-radius:8px}
+#agentChatMenu .ac-row .mi{flex:1;min-width:0}
+#agentChatMenu .ac-row .mi b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:220px}
+#agentChatMenu .ac-row.on .mi b{color:var(--lilac)}
+#agentChatMenu .ac-k{padding:3px 7px !important;font-size:12px;opacity:.6}
+#agentChatMenu .ac-k:hover{opacity:1}
+
+/* ---- note colours (12-01, his ask): one colour per kind, the same on the timeline, the picture and the cards
+   open = red (waiting for your agent) · to check = violet, pulsing (your agent fixed it: check it) · done = green, quiet */
+:root{--n-open:#FF5C6C;--n-open-glow:rgba(255,92,108,.55);--n-check:#8B6BFF;--n-check-glow:rgba(124,92,255,.85);--n-done:#5FCB8E}
+.rsPin.open,.npin.open,.nrow.open .nnum{background:var(--n-open) !important;color:#fff !important;box-shadow:0 0 0 2px rgba(0,0,0,.5),0 0 10px var(--n-open-glow) !important;animation:none !important}
+.rsPin.tocheck,.npin.tocheck,.nrow.tocheck .nnum{background:var(--n-check) !important;color:#fff !important}
+.rsPin.tocheck{animation:pinPulse 1.8s ease-in-out infinite !important}
+.rsPin.checked,.npin.checked,.nrow.checked .nnum{background:var(--n-done) !important;color:#062413 !important;opacity:.7;box-shadow:0 0 0 2px rgba(0,0,0,.45) !important;animation:none !important}
+/* the cards in the Notes panel use the same three */
+.rvn-card.open .rvn-pic i{background:var(--n-open) !important;color:#fff !important;box-shadow:0 0 10px var(--n-open-glow) !important}
+.rvn-card.check .rvn-pic i{background:var(--n-check) !important;color:#fff !important}
+.rvn-card.done .rvn-pic i{background:var(--n-done) !important;color:#062413 !important;box-shadow:none !important}
+.rvn-tag.open{color:var(--n-open) !important;background:rgba(255,92,108,.14) !important}
+.rvn-tag.check{color:#C9B8FF !important;background:rgba(124,92,255,.2) !important}
+.rvn-tag.done{color:var(--n-done) !important;background:rgba(95,203,142,.12) !important}
+.rvn-seg button:nth-child(1) b{color:#C9B8FF}.rvn-seg button:nth-child(2) b{color:var(--n-open)}.rvn-seg button:nth-child(3) b{color:var(--n-done)}

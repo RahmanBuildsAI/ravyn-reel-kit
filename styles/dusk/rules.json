@@ -1,0 +1,63 @@
+{
+  "style": "dusk",
+  "name": "DUSK",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "one-scene-per-spoken-line",
+      "rule": "One scene per spoken line, and each scene shows exactly what its line says"
+    },
+    {
+      "id": "every-shape-is-flat-with",
+      "rule": "Every shape is flat with rounded corners: no outlines, no gradients on objects"
+    },
+    {
+      "id": "shade-is-one-darker-flat",
+      "rule": "Shade is one darker flat tone on one side"
+    },
+    {
+      "id": "all-seven-layers-are-there",
+      "rule": "All seven layers are there, far slightly blurred, foreground strongly blurred"
+    },
+    {
+      "id": "the-subject-is-warm-the",
+      "rule": "The subject is warm, the world is violet"
+    },
+    {
+      "id": "exactly-one-accent-colour-thing",
+      "rule": "Exactly one accent-colour thing per scene, and it carries the handoff"
+    },
+    {
+      "id": "type-only-on-real-signs",
+      "rule": "Type only on real signs, screens or labels, never floating"
+    },
+    {
+      "id": "app-tiles-use-plain-glyphs",
+      "rule": "App tiles use plain glyphs, no real logos; people are faceless silhouettes"
+    },
+    {
+      "id": "one-camera-push-per-scene",
+      "rule": "One camera push per scene, each layer moving its own amount"
+    },
+    {
+      "id": "nothing-is-fully-still",
+      "rule": "Nothing is fully still"
+    },
+    {
+      "id": "grain-and-vignette-on-every",
+      "rule": "Grain and vignette on every frame"
+    },
+    {
+      "id": "rendered-with-real-motion-blur",
+      "rule": "Rendered with real motion blur (60 to 30, or 6 sub-frames)"
+    },
+    {
+      "id": "every-sound-sits-on-its",
+      "rule": "Every sound sits on its event, and your voice is the loudest thing"
+    },
+    {
+      "id": "nothing-important-below-y-1700",
+      "rule": "Nothing important below y 1700"
+    }
+  ]
+}

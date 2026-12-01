@@ -1,0 +1,43 @@
+{
+  "style": "big-number",
+  "name": "BIG NUMBER",
+  "about": "From the checklist in STYLE.md. Switch any of these off in ravyn > Rules.",
+  "rules": [
+    {
+      "id": "cover-is-type-only-number",
+      "rule": "Cover is type only: number, lowercase title, fraction, arrow, handle. Nothing else"
+    },
+    {
+      "id": "face-fully-visible-on-the",
+      "rule": "Face fully visible on the cover AND the CTA (eyes, nose, mouth, chin)"
+    },
+    {
+      "id": "one-item-per-slide-five",
+      "rule": "One item per slide, five item slides"
+    },
+    {
+      "id": "card-tilts-follow-3-2",
+      "rule": "Card tilts follow -3°, 2°, -2°, 3°, -1°"
+    },
+    {
+      "id": "the-lit-segment-pill-matches",
+      "rule": "The lit segment pill matches the slide number"
+    },
+    {
+      "id": "fraction-progress-caption-and-progress",
+      "rule": "Fraction, progress caption and progress bar show the same honest count"
+    },
+    {
+      "id": "every-item-name-and-one",
+      "rule": "Every item name and one-liner is true"
+    },
+    {
+      "id": "only-coral-as-the-accent",
+      "rule": "Only coral as the accent"
+    },
+    {
+      "id": "no-long-dashes-anywhere-in",
+      "rule": "No long dashes anywhere in the copy"
+    }
+  ]
+}
