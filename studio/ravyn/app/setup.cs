@@ -7,6 +7,7 @@
 // RAVYN_SETUP_DIR=<folder> (where to install); RAVYN_SETUP_CHECKONLY=1 (say what it would install, install nothing);
 // RAVYN_SETUP_LINKS=<folder> (shortcuts go there); RAVYN_SETUP_AUTO=<log file> (press Install by itself, write the log, close);
 // RAVYN_SETUP_SHOT=<png> (save a picture of the window when it is done, for checking the design).
+// RAVYN_SETUP_URL=<zip url> (download this instead of the latest release: for testing a shaky download).
 // Build: node studio/ravyn/app/build.mjs (the C# compiler that ships with Windows).
 using System;
 using System.Collections.Generic;
@@ -218,7 +219,7 @@ static class Setup {
       Shot();
       if (!string.IsNullOrEmpty(Env("RAVYN_SETUP_AUTO"))) { UI(() => form.Close()); return; }
       if (Env("RAVYN_SETUP_NOLAUNCH") != "1") { Thread.Sleep(900); UI(() => Launch(kit)); }
-    } catch (Exception ex) { Fail("ravyn", "Something went wrong: " + ex.Message); }
+    } catch (Exception ex) { Fail("ravyn", "Something went wrong: " + ex.Message + " Press Install again: anything already done is skipped."); Unlock(); }
   }
   static void Launch(string kit) {
     try { Process.Start(new ProcessStartInfo(Path.Combine(kit, "ravyn.exe")) { WorkingDirectory = kit, UseShellExecute = true }); } catch { }
@@ -261,19 +262,20 @@ static class Setup {
     Directory.CreateDirectory(tmp);
     if (string.IsNullOrEmpty(zip)) {
       Say("Downloading ravyn from GitHub...");
-      string url = LatestZip(); if (url == null) { Fail("ravyn", "Couldn't find the ravyn download on GitHub. Check your internet and run this setup again."); return null; }
-      zip = Path.Combine(tmp, "ravyn.zip");
-      using (var wc = new WebClient()) {
-        wc.Headers.Add("User-Agent", "ravyn-setup");
-        wc.DownloadProgressChanged += (s, e) => Row("ravyn", St.Work, "downloading... " + e.ProgressPercentage + "%");
-        var done = new ManualResetEvent(false); Exception err = null;
-        wc.DownloadFileCompleted += (s, e) => { err = e.Error; done.Set(); };
-        wc.DownloadFileAsync(new Uri(url), zip); done.WaitOne(); if (err != null) throw err;
-      }
+      string url = string.IsNullOrEmpty(Env("RAVYN_SETUP_URL")) ? LatestZip() : Env("RAVYN_SETUP_URL"); if (url == null) { Fail("ravyn", "Couldn't find the ravyn download on GitHub. Check your internet and run this setup again."); return null; }
+      // kept outside tmp, named after the download: pressing Install again carries on where it stopped
+      zip = Path.Combine(Path.GetTempPath(), "ravyn-setup-" + (url.GetHashCode() & 0x7fffffff) + ".zip");
+      if (!Download(url, zip)) { Unlock(); return null; }
       Log("OK  downloaded ravyn (" + (new FileInfo(zip).Length / 1048576) + " MB)");
     } else Log("OK  using the local ravyn zip " + zip);
     Row("ravyn", St.Work, "unpacking..."); Say("Unpacking ravyn...");
-    string unpacked = Path.Combine(tmp, "x"); ZipFile.ExtractToDirectory(zip, unpacked);
+    string unpacked = Path.Combine(tmp, "x");
+    try { ZipFile.ExtractToDirectory(zip, unpacked); }
+    catch (Exception ex) {
+      // a broken download: throw it away so the next try downloads it fresh
+      if (string.IsNullOrEmpty(Env("RAVYN_SETUP_ZIP"))) try { File.Delete(zip); } catch { }
+      Fail("ravyn", "The download came out broken (" + ex.Message + "). Press Install again to download it fresh."); Unlock(); return null;
+    }
     // a GitHub source zip has one top folder; a ravyn release zip has the files at the top
     string root = unpacked;
     while (!IsKit(root)) { var kids = Directory.GetDirectories(root); if (kids.Length != 1 || Directory.GetFiles(root).Length > 0) break; root = kids[0]; }
@@ -284,8 +286,52 @@ static class Setup {
     if (Directory.Exists(dir)) Directory.Delete(dir);   // empty (checked above)
     Directory.Move(root, dir);
     try { Directory.Delete(tmp, true); } catch { }
+    if (string.IsNullOrEmpty(Env("RAVYN_SETUP_ZIP"))) try { File.Delete(zip); } catch { }
     Log("OK  ravyn is in " + dir);
     return dir;
+  }
+  /* slow or shaky internet: a dropped connection resumes from the last byte (HTTP Range), up to 30
+     tries with a growing pause, instead of failing at 66% and starting over */
+  static bool Download(string url, string file) {
+    long total = -1; Exception last = null;
+    for (int attempt = 1; attempt <= 30; attempt++) {
+      long have = File.Exists(file) ? new FileInfo(file).Length : 0;
+      if (total > 0 && have >= total) return true;
+      try {
+        var rq = (HttpWebRequest)WebRequest.Create(url);
+        rq.UserAgent = "ravyn-setup"; rq.Timeout = 60000; rq.ReadWriteTimeout = 60000; rq.AllowAutoRedirect = true;
+        if (have > 0) rq.AddRange(have);
+        using (var rs = (HttpWebResponse)rq.GetResponse()) {
+          bool resumed = rs.StatusCode == HttpStatusCode.PartialContent;
+          if (!resumed) have = 0;   // the server sent the whole file: start the file again
+          if (rs.ContentLength > 0) total = have + rs.ContentLength;
+          using (var src = rs.GetResponseStream())
+          using (var dst = new FileStream(file, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write)) {
+            var buf = new byte[81920]; int n; long got = have; int lastPct = -1;
+            while ((n = src.Read(buf, 0, buf.Length)) > 0) {
+              dst.Write(buf, 0, n); got += n;
+              int pct = total > 0 ? (int)(got * 100 / total) : -1;
+              if (pct != lastPct) { lastPct = pct; Row("ravyn", St.Work, "downloading... " + (pct >= 0 ? pct + "%" : (got / 1048576) + " MB")); }
+            }
+          }
+        }
+        long now = new FileInfo(file).Length;
+        if (total <= 0 || now >= total) return true;
+        throw new IOException("the connection closed early");
+      } catch (Exception ex) {
+        // asked to resume past the end (416): the file is already complete
+        var wex = ex as WebException;
+        if (wex != null && wex.Response is HttpWebResponse && (int)((HttpWebResponse)wex.Response).StatusCode == 416) return true;
+        last = ex;
+        int wait = Math.Min(30, attempt * 3);
+        Log("..  download interrupted (" + ex.Message + "), trying again in " + wait + " s (try " + attempt + " of 30)");
+        long kept = File.Exists(file) ? new FileInfo(file).Length : 0;
+        Row("ravyn", St.Work, "internet dropped, carrying on in " + wait + " s" + (total > 0 ? " (" + (kept * 100 / total) + "% done)" : ""));
+        Thread.Sleep(wait * 1000);
+      }
+    }
+    Fail("ravyn", "The download keeps stopping (" + (last != null ? last.Message : "no connection") + "). Check your internet and press Install again: it carries on from where it stopped.");
+    return false;
   }
   static string LatestZip() {
     try {

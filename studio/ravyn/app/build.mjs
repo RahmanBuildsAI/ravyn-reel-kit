@@ -78,6 +78,11 @@ if (csc) {
   const REL = join(KIT, "..", "release"); mkdirSync(REL, { recursive: true });
   writeFileSync(join(REL, "Install ravyn (Mac).command"), readFileSync(join(HERE, "mac-install.sh"), "utf8").replace(/\r\n/g, "\n"));
   console.log("built release/Install ravyn (Mac).command");
+  // a browser download of a bare .command loses its run bit ("could not be executed because you do
+  // not have appropriate access privileges"); inside a zip the bit survives (the Mac unzips it on open)
+  const py = `import zipfile,sys,stat\nz=zipfile.ZipFile(sys.argv[2],"w",zipfile.ZIP_DEFLATED)\ni=zipfile.ZipInfo("Install ravyn.command",(2026,1,1,0,0,0))\ni.create_system=3\ni.external_attr=(stat.S_IFREG|0o755)<<16\ni.compress_type=zipfile.ZIP_DEFLATED\nz.writestr(i,open(sys.argv[1],"rb").read())\nz.close()`;
+  const zr = ["python", "python3"].map((p) => spawnSync(p, ["-I", "-c", py, join(REL, "Install ravyn (Mac).command"), join(REL, "Install-ravyn-Mac.zip")], { encoding: "utf8" })).find((r) => r.status === 0);
+  console.log(zr ? "built release/Install-ravyn-Mac.zip (the double-click Mac download, keeps the run bit)" : "skipped Install-ravyn-Mac.zip: Python not found");
 }
 
 /* ---- ravyn.app */

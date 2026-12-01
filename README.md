@@ -31,7 +31,11 @@ the kit: an AI voice, two free photos, built in ravyn in the paper style. Its so
 Go to the **[latest release](../../releases/latest)** and download one file:
 
 - **Windows:** `ravyn-setup.exe`. Double-click it, press **Install**. If Windows says "Windows protected your PC", click **More info**, then **Run anyway** (the app isn't signed yet).
-- **Mac:** `Install-ravyn-Mac.command`. Right-click it, choose **Open**, then **Open** again. It runs in Terminal and may ask for your password once.
+- **Mac:** open **Terminal** (Cmd+Space, type Terminal, Enter), paste this line and press Enter. It may ask for your password once.
+  ```
+  bash <(curl -fsSL https://github.com/RahmanBuildsAI/ravyn-reel-kit/releases/latest/download/Install-ravyn-Mac.command)
+  ```
+  Prefer double-clicking? Download `Install-ravyn-Mac.zip`, open it, double-click **Install ravyn.command**. If your Mac says Apple could not verify it: click **Done**, open **System Settings > Privacy & Security**, scroll down, click **Open Anyway**, then open it again.
 
 It installs what ravyn needs that you don't have yet (Node.js, ffmpeg, Python + Whisper, Chrome), puts
 ravyn in a `ravyn` folder in your home folder (you can pick another), adds shortcuts and opens ravyn.
