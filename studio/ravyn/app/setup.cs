@@ -119,6 +119,8 @@ static class Setup {
     string root = unpacked;
     while (!IsKit(root)) { var kids = Directory.GetDirectories(root); if (kids.Length != 1 || Directory.GetFiles(root).Length > 0) break; root = kids[0]; }
     if (!IsKit(root)) { Fail("The download isn't a ravyn kit. Try again later."); return null; }
+    // an older ravyn (GitHub can serve the previous release for a minute after a new one) has no app
+    if (!File.Exists(Path.Combine(root, "ravyn.exe"))) { Fail("GitHub sent an older ravyn. Wait a minute and press Install again."); Unlock(); return null; }
     Directory.CreateDirectory(Path.GetDirectoryName(dir));
     if (Directory.Exists(dir)) Directory.Delete(dir);   // empty (checked above)
     Directory.Move(root, dir);
