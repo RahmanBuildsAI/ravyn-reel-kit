@@ -20,8 +20,8 @@ import * as R from "./lib/rules.mjs";
 import * as W from "./lib/wizard.mjs";
 import * as TH from "./lib/thumbs.mjs";
 import * as U from "./lib/update.mjs";
-/* Python: on a Mac it is often only "python3"; PYTHON=... picks one by hand */
-const PY = process.env.PYTHON || (process.platform === "win32" ? "python" : ["python3", "python"].find((c) => { try { return spawnSync(c, ["--version"]).status === 0; } catch { return false; } }) || "python3");
+/* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
+import { PY } from "./lib/python.mjs";
 
 
 const ARGS = process.argv.slice(2);

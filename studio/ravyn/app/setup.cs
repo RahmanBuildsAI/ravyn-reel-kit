@@ -243,12 +243,12 @@ static class Setup {
   static void Whisper() {
     if (failed) return;
     Row("whisper", St.Work, "checking..."); Say("Checking Whisper...");
-    if (Run("python", "-c \"import whisper\"", 2, true) == 0) { Log("OK  Whisper: already installed"); Row("whisper", St.Have, "already installed"); Progress(); return; }
+    if (Run("python", "-c \"import whisper.transcribe\"", 5, true) == 0) { Log("OK  Whisper: already installed"); Row("whisper", St.Have, "already installed"); Progress(); return; }
     if (Env("RAVYN_SETUP_CHECKONLY") == "1") { Log("--  Whisper: would install (pip install openai-whisper)"); Row("whisper", St.Would, "would install (test mode)"); Progress(); return; }
     Log("..  Whisper: installing (pip install openai-whisper). This one is big (a few GB) and takes a while.");
     Row("whisper", St.Work, "installing: the big one, 10 to 20 minutes..."); Say("Installing Whisper. This is the big one: it can take 10 to 20 minutes.");
     int code = Run("python", "-m pip install --upgrade openai-whisper", 60);
-    if (Run("python", "-c \"import whisper\"", 2, true) == 0) { Log("OK  Whisper: installed"); Row("whisper", St.Done, "installed"); Progress(); return; }
+    if (Run("python", "-c \"import whisper.transcribe\"", 5, true) == 0) { Log("OK  Whisper: installed"); Row("whisper", St.Done, "installed"); Progress(); return; }
     Fail("whisper", "Whisper didn't install (code " + code + "). Run  python -m pip install openai-whisper  in a terminal, then run this setup again.");
   }
 
@@ -338,7 +338,8 @@ static class Setup {
       using (var wc = new WebClient()) {
         wc.Headers.Add("User-Agent", "ravyn-setup"); wc.Headers.Add("Accept", "application/vnd.github+json");
         string j = wc.DownloadString("https://api.github.com/repos/" + REPO + "/releases/latest");
-        var m = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+\\.zip)\""); if (m.Success) return m.Groups[1].Value;
+        // the kit by name: a release can carry other zips, never take the first .zip blindly
+        var m = Regex.Match(j, "\"browser_download_url\"\\s*:\\s*\"([^\"]+/ravyn-reel-kit\\.zip)\""); if (m.Success) return m.Groups[1].Value;
         m = Regex.Match(j, "\"zipball_url\"\\s*:\\s*\"([^\"]+)\""); return m.Success ? m.Groups[1].Value : null;
       }
     } catch (Exception ex) { Log("!!  GitHub: " + ex.Message); return null; }

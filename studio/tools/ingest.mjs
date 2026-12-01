@@ -17,8 +17,8 @@ import { existsSync, mkdirSync, copyFileSync, readFileSync, writeFileSync, statS
 import { execFileSync, spawnSync } from "node:child_process";
 import { join, resolve, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
-/* Python: on a Mac it is often only "python3"; PYTHON=... picks one by hand */
-const PY = process.env.PYTHON || (process.platform === "win32" ? "python" : ["python3", "python"].find((c) => { try { return spawnSync(c, ["--version"]).status === 0; } catch { return false; } }) || "python3");
+/* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
+import { PY } from "../ravyn/lib/python.mjs";
 
 
 const STUDIO = resolve(dirname(fileURLToPath(import.meta.url)), "..");

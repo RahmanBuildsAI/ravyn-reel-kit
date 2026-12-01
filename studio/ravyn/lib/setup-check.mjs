@@ -14,20 +14,35 @@ function run(cmd, args, timeout = 20000) {
 }
 const firstLine = (s) => String(s || "").split(/\r?\n/).find((l) => l.trim()) || "";
 
-/* Python: on a Mac it is often only "python3"; PYTHON=... picks one by hand */
-const PY = process.env.PYTHON || (process.platform === "win32" ? "python" : [ "python3", "python" ].find((c) => { try { return spawnSync(c, ["--version"]).status === 0; } catch { return false; } }) || "python3");
+/* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
+import { PY, whisperIn } from "./python.mjs";
 const CHROME = [
   join(process.env["PROGRAMFILES"] || "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"),
   join(process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)", "Google", "Chrome", "Application", "chrome.exe"),
   join(process.env.LOCALAPPDATA || "", "Google", "Chrome", "Application", "chrome.exe"),
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  join(process.env.HOME || "", "Applications", "Google Chrome.app", "Contents", "MacOS", "Google Chrome"),
 ];
 
 let last = null;
 export async function setupCheck({ fresh = false } = {}) {
   if (last && !fresh) return last;
   const [ffmpeg, ffprobe, python] = await Promise.all([run("ffmpeg", ["-version"]), run("ffprobe", ["-version"]), run(PY, ["--version"])]);
-  const whisper = python.ok ? await run(PY, ["-c", "import whisper; print(getattr(whisper,'__version__','ok'))"], 60000) : { ok: false, out: "" };
+  // Whisper: the real openai-whisper in the Python ravyn uses, and it must load. Its first load on a
+  // Mac can take minutes (macOS checks every torch file once), so a slow load is not a missing one.
+  let whisper = { ok: false, detail: "not installed" };
+  if (python.ok) {
+    const has = whisperIn(PY);
+    if (has === 2) whisper.detail = `a different package called "whisper" is installed, not openai-whisper. Run: ${PY} -m pip uninstall -y whisper, then ${PY} -m pip install openai-whisper`;
+    else if (has === 0) {
+      const r = await new Promise((ok) => execFile(PY, ["-c", "import whisper; print(getattr(whisper,'__version__','ok'))"], { timeout: 180000, windowsHide: true },
+        (err, so, se) => ok({ err, out: String(so || ""), tail: String(se || "").trim().split(/\r?\n/).pop() || "" })));
+      if (!r.err) whisper = { ok: true, detail: `openai-whisper ${firstLine(r.out)}` };
+      else if (r.err.killed) whisper = { ok: true, detail: "openai-whisper (its first start is slow; it gets faster)" };
+      else whisper.detail = `installed but it won't start: ${r.tail}`;
+    }
+    if (!whisper.ok && process.platform !== "win32") whisper.detail += ` (Python: ${PY})`;
+  }
   const nodeMajor = +process.versions.node.split(".")[0];
   const agents = findAgents({ fresh: true });
   const anyAgent = Object.values(agents).some((a) => a.installed);
@@ -40,7 +55,7 @@ export async function setupCheck({ fresh = false } = {}) {
     { id: "node", label: "Node.js 18 or newer", why: "runs ravyn and the tools", ok: nodeMajor >= 18, detail: `v${process.versions.node}`, fix: "Step 1: Node.js" },
     { id: "ffmpeg", label: "ffmpeg", why: "reads and writes video", ok: ffmpeg.ok && ffprobe.ok, detail: ffmpeg.ok ? firstLine(ffmpeg.out).replace(/ Copyright.*/, "") : "not found", fix: "Step 2: ffmpeg" },
     { id: "python", label: "Python", why: "runs Whisper", ok: python.ok, detail: python.ok ? firstLine(python.out) : "not found", fix: "Step 3: Python + Whisper" },
-    { id: "whisper", label: "Whisper", why: "turns your voice into timed words for captions and cuts", ok: whisper.ok, detail: whisper.ok ? `openai-whisper ${firstLine(whisper.out)}` : "not installed", fix: "Step 3: Python + Whisper" },
+    { id: "whisper", label: "Whisper", why: "turns your voice into timed words for captions and cuts", ok: whisper.ok, detail: whisper.detail, fix: "Step 3: Python + Whisper" },
     { id: "chrome", label: "Google Chrome", why: "draws every frame of the render", ok: CHROME.some(existsSync), detail: CHROME.some(existsSync) ? "found" : "not found", fix: "Step 4: Google Chrome", optional: true },
     { id: "agent", label: "An AI agent (Claude Code)", why: "the editor behind the Agent panel", ok: anyAgent && !needLogin,
       detail: !anyAgent ? "none found" : needLogin ? `${needLogin.name} is installed but you are not logged in` : Object.values(agents).filter((a) => a.installed).map((a) => a.name + (a.loggedIn ? " (logged in)" : "")).join(", "),

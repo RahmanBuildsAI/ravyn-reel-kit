@@ -61,7 +61,8 @@ async function checkZip() {
   if (r.status === 404) return { latest: currentVersion(), available: false, notes: "" };   // no release yet
   if (!r.ok) throw new Error(`GitHub said ${r.status}`);
   const j = await r.json();
-  const asset = (j.assets || []).find((a) => /\.zip$/i.test(a.name));
+  // the kit by name: a release can carry other zips, never take the first .zip blindly
+  const asset = (j.assets || []).find((a) => a.name === "ravyn-reel-kit.zip");
   const latest = String(j.tag_name || "").replace(/^v/i, "");
   return { latest, available: newer(latest, currentVersion()), notes: String(j.body || "").trim(), zip: asset?.browser_download_url || j.zipball_url, page: j.html_url, name: j.name || `ravyn ${latest}` };
 }

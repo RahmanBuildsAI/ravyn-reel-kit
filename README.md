@@ -35,7 +35,7 @@ Go to the **[latest release](../../releases/latest)** and download one file:
   ```
   bash <(curl -fsSL https://github.com/RahmanBuildsAI/ravyn-reel-kit/releases/latest/download/Install-ravyn-Mac.command)
   ```
-  Prefer double-clicking? Download `Install-ravyn-Mac.zip`, open it, double-click **Install ravyn.command**. If your Mac says Apple could not verify it: click **Done**, open **System Settings > Privacy & Security**, scroll down, click **Open Anyway**, then open it again.
+  Prefer a file? Download `Install-ravyn-Mac.command`, run `chmod +x ~/Downloads/Install-ravyn-Mac.command` in Terminal, then double-click it. If your Mac says Apple could not verify it: click **Done**, open **System Settings > Privacy & Security**, scroll down, click **Open Anyway**, then open it again.
 
 It installs what ravyn needs that you don't have yet (Node.js, ffmpeg, Python + Whisper, Chrome), puts
 ravyn in a `ravyn` folder in your home folder (you can pick another), adds shortcuts and opens ravyn.
