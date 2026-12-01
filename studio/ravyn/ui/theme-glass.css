@@ -619,3 +619,8 @@ body.locked #rvAgent .ag-presets button{opacity:.5}
 #agentBox .ag-input > .row:last-child .spacer{flex:1 1 0;min-width:0}
 /* + New at the top of the chat starts a new chat; the second one down here only took space */
 #agentBox.compact #agentNew,#agentBox.pop #agentNew{display:none !important}
+
+/* ---- setup check: "Install Whisper for me" (12-01) */
+.setup-install{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:flex-start}
+.setup-progress{white-space:pre-line;font-size:12px;line-height:1.45;max-width:100%;overflow-wrap:anywhere}
+.setup-progress:empty{display:none}

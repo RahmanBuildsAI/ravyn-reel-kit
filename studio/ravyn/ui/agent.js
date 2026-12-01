@@ -244,6 +244,29 @@ export async function askAgent(prompt, label, { id, chat } = {}) {
 export const agentBusy = () => busy;
 
 /* ---------------------------------------------------------------- setup check */
+// "Install Whisper for me": runs in ravyn's server (lib/whisper-install.mjs); this shows its progress
+function whisperButton() {
+  const wrap = el("div", { class: "setup-install" });
+  const btn = el("button", { class: "primary setup-login", text: "Install Whisper for me" });
+  const note = el("div", { class: "dim setup-progress" });
+  const paint = (s) => {
+    if (s.running) {
+      const min = Math.floor((Date.now() - s.started) / 60000);
+      btn.disabled = true; btn.textContent = "Installing Whisper…";
+      note.textContent = `${s.step[0].toUpperCase() + s.step.slice(1)}. ${min ? `${min} min so far. ` : ""}You can leave this open.` + (s.line ? `
+${s.line}` : "");
+    } else if (s.ok) { btn.textContent = "Whisper is installed ✓"; note.textContent = ""; showSetup({ fresh: true }); }
+    else if (s.error) { btn.disabled = false; btn.textContent = "Try again"; note.textContent = `It didn't work: ${s.error}. The full log is in studio/.ravyn/whisper-install.log.`; }
+  };
+  const poll = async () => {
+    let s; try { s = await api("/api/setup/whisper"); } catch { return setTimeout(poll, 3000); }
+    paint(s); if (s.running && wrap.isConnected) setTimeout(poll, 2000);
+  };
+  btn.onclick = async () => { btn.disabled = true; paint(await api("/api/setup/whisper", {}).catch((e) => ({ error: e.message }))); setTimeout(poll, 1500); };
+  wrap.append(btn, note);
+  api("/api/setup/whisper").then((s) => { if (s.running) { paint(s); setTimeout(poll, 2000); } }).catch(() => {});   // already installing: show it
+  return wrap;
+}
 async function showSetup({ fresh = false, onlyIfBroken = false } = {}) {
   const dlg = $("#dlgSetup"); const list = $("#setupList");
   if (!onlyIfBroken) { list.textContent = "Checking…"; dlg.showModal(); }
@@ -254,13 +277,17 @@ async function showSetup({ fresh = false, onlyIfBroken = false } = {}) {
   for (const row of r.rows) {
     list.append(el("div", { class: `setup-row ${row.ok ? "ok" : row.optional ? "maybe" : "bad"}` },
       el("b", { class: "tick", text: row.ok ? "✓" : row.optional ? "?" : "✕" }),
-      el("div", {}, el("div", { class: "lbl", text: row.label }), el("div", { class: "dim", text: row.ok ? `${row.detail} · ${row.why}` : row.login ? `${row.detail}. ${row.fix}.` : `${row.why}. Fix: ${isMac ? "docs/SETUP-MAC.md" : "docs/SETUP.md"}, ${row.fix}` + (row.optional ? " (optional, the render can download its own browser)" : "") }),
+      el("div", {}, el("div", { class: "lbl", text: row.label }), el("div", { class: "dim", text: row.ok ? `${row.detail} · ${row.why}` : row.login ? `${row.detail}. ${row.fix}.`
+          : row.install ? `${row.why}. ${/^(not installed|not found)/.test(row.detail) ? "Not installed yet" : row.detail[0].toUpperCase() + row.detail.slice(1)}.`
+          : `${row.why}. Fix: ${isMac ? "docs/SETUP-MAC.md" : "docs/SETUP.md"}, ${row.fix}` + (row.optional ? " (optional, the render can download its own browser)" : "") }),
         // not logged in: one click opens the agent's own sign-in in a terminal window
         row.login ? el("button", { class: "primary setup-login", text: `Log in to ${row.login.name}`, onclick: async (e) => {
           const r = await api("/api/agent/login", { agent: row.login.id }).catch((er) => ({ ok: false, error: er.message }));
           e.target.textContent = r.ok ? "Sign in in the window that opened, then press Check again" : `Could not open it: ${r.error}`;
           e.target.disabled = true;
-        } }) : null)));
+        } }) : null,
+        // Whisper missing: ravyn installs it itself (no terminal), with live progress
+        row.install === "whisper" ? whisperButton() : null)));
   }
   $("#setupTitle").textContent = r.ready ? "You're all set" : "A few things to install first";
 }

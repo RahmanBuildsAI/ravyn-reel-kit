@@ -16,6 +16,7 @@ import { families } from "./lib/fonts.mjs";
 import * as O from "./lib/node-ops.mjs";
 import * as A from "./lib/agent.mjs";
 import { setupCheck } from "./lib/setup-check.mjs";
+import { installWhisper, whisperStatus } from "./lib/whisper-install.mjs";
 import * as R from "./lib/rules.mjs";
 import * as W from "./lib/wizard.mjs";
 import * as TH from "./lib/thumbs.mjs";
@@ -281,6 +282,8 @@ async function api(req, res, url) {
   }
   /* the agent bridge (lib/agent.mjs): your agent, run in the background, streamed as "agent" events */
   if (p === "/api/setup") return json(res, 200, await setupCheck({ fresh: q.get("fresh") === "1" }));
+  // the setup check's "Install Whisper for me" button (lib/whisper-install.mjs)
+  if (p === "/api/setup/whisper") return json(res, 200, req.method === "POST" ? installWhisper() : whisperStatus());
   if (p === "/api/agent" && req.method === "GET") {
     const st = A.loadSettings();
     return json(res, 200, { agents: A.findAgents({ fresh: q.get("fresh") === "1" }), agent: st.agent, picked: !!st.picked, running: A.isRunning(), runningProject: A.runningProject() });

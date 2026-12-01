@@ -55,7 +55,7 @@ export async function setupCheck({ fresh = false } = {}) {
     { id: "node", label: "Node.js 18 or newer", why: "runs ravyn and the tools", ok: nodeMajor >= 18, detail: `v${process.versions.node}`, fix: "Step 1: Node.js" },
     { id: "ffmpeg", label: "ffmpeg", why: "reads and writes video", ok: ffmpeg.ok && ffprobe.ok, detail: ffmpeg.ok ? firstLine(ffmpeg.out).replace(/ Copyright.*/, "") : "not found", fix: "Step 2: ffmpeg" },
     { id: "python", label: "Python", why: "runs Whisper", ok: python.ok, detail: python.ok ? firstLine(python.out) : "not found", fix: "Step 3: Python + Whisper" },
-    { id: "whisper", label: "Whisper", why: "turns your voice into timed words for captions and cuts", ok: whisper.ok, detail: whisper.detail, fix: "Step 3: Python + Whisper" },
+    { id: "whisper", label: "Whisper", why: "turns your voice into timed words for captions and cuts", ok: whisper.ok, detail: whisper.detail, install: !whisper.ok && python.ok ? "whisper" : null, fix: "Step 3: Python + Whisper" },
     { id: "chrome", label: "Google Chrome", why: "draws every frame of the render", ok: CHROME.some(existsSync), detail: CHROME.some(existsSync) ? "found" : "not found", fix: "Step 4: Google Chrome", optional: true },
     { id: "agent", label: "An AI agent (Claude Code)", why: "the editor behind the Agent panel", ok: anyAgent && !needLogin,
       detail: !anyAgent ? "none found" : needLogin ? `${needLogin.name} is installed but you are not logged in` : Object.values(agents).filter((a) => a.installed).map((a) => a.name + (a.loggedIn ? " (logged in)" : "")).join(", "),

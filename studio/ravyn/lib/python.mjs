@@ -34,4 +34,6 @@ function pick() {
   const live = cands.filter(runs);
   return live.find((p) => whisperIn(p) === 0) || live[0] || (WIN ? "python" : "python3");
 }
-export const PY = pick();
+export let PY = pick();
+// after "Install Whisper for me": everyone that imported PY sees the new one (a live binding)
+export function usePython(p) { PY = p; }
