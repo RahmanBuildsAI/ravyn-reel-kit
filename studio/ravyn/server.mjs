@@ -22,7 +22,7 @@ import * as W from "./lib/wizard.mjs";
 import * as TH from "./lib/thumbs.mjs";
 import * as U from "./lib/update.mjs";
 /* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
-import { PY } from "./lib/python.mjs";
+import { spawnPy } from "./lib/python.mjs";
 
 
 const ARGS = process.argv.slice(2);
@@ -444,7 +444,7 @@ let whisperProc = null, whisperReady = null, whisperQueue = Promise.resolve();
 function whisperWorker() {
   if (whisperReady) return whisperReady;
   whisperReady = new Promise((ok, bad) => {
-    whisperProc = spawn(PY, [join(O.TOOL, "lib", "transcribe.py")], { stdio: ["pipe", "pipe", "pipe"], windowsHide: true });
+    whisperProc = spawnPy([join(O.TOOL, "lib", "transcribe.py")], { stdio: ["pipe", "pipe", "pipe"] });
     const rl = createInterface({ input: whisperProc.stdout });
     const waiting = [];
     whisperProc.pending = waiting;

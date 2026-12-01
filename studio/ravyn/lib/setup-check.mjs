@@ -15,7 +15,7 @@ function run(cmd, args, timeout = 20000) {
 const firstLine = (s) => String(s || "").split(/\r?\n/).find((l) => l.trim()) || "";
 
 /* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
-import { PY, whisperIn } from "./python.mjs";
+import { PY, whisperIn, pyCmd } from "./python.mjs";
 const CHROME = [
   join(process.env["PROGRAMFILES"] || "C:\\Program Files", "Google", "Chrome", "Application", "chrome.exe"),
   join(process.env["PROGRAMFILES(X86)"] || "C:\\Program Files (x86)", "Google", "Chrome", "Application", "chrome.exe"),
@@ -27,7 +27,7 @@ const CHROME = [
 let last = null;
 export async function setupCheck({ fresh = false } = {}) {
   if (last && !fresh) return last;
-  const [ffmpeg, ffprobe, python] = await Promise.all([run("ffmpeg", ["-version"]), run("ffprobe", ["-version"]), run(PY, ["--version"])]);
+  const [ffmpeg, ffprobe, python] = await Promise.all([run("ffmpeg", ["-version"]), run("ffprobe", ["-version"]), run(...pyCmd(["--version"]))]);
   // Whisper: the real openai-whisper in the Python ravyn uses, and it must load. Its first load on a
   // Mac can take minutes (macOS checks every torch file once), so a slow load is not a missing one.
   let whisper = { ok: false, detail: "not installed" };
@@ -35,7 +35,7 @@ export async function setupCheck({ fresh = false } = {}) {
     const has = whisperIn(PY);
     if (has === 2) whisper.detail = `a different package called "whisper" is installed, not openai-whisper. Run: ${PY} -m pip uninstall -y whisper, then ${PY} -m pip install openai-whisper`;
     else if (has === 0) {
-      const r = await new Promise((ok) => execFile(PY, ["-c", "import whisper; print(getattr(whisper,'__version__','ok'))"], { timeout: 180000, windowsHide: true },
+      const r = await new Promise((ok) => execFile(...pyCmd(["-c", "import whisper; print(getattr(whisper,'__version__','ok'))"]), { timeout: 180000, windowsHide: true },
         (err, so, se) => ok({ err, out: String(so || ""), tail: String(se || "").trim().split(/\r?\n/).pop() || "" })));
       if (!r.err) whisper = { ok: true, detail: `openai-whisper ${firstLine(r.out)}` };
       else if (r.err.killed) whisper = { ok: true, detail: "openai-whisper (its first start is slow; it gets faster)" };

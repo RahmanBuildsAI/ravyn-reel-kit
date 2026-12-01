@@ -18,7 +18,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { join, resolve, extname, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 /* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
-import { PY } from "../ravyn/lib/python.mjs";
+import { spawnPySync } from "../ravyn/lib/python.mjs";
 
 
 const STUDIO = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -74,7 +74,7 @@ const wordsJs = join(DIR, "words.js");
 step("words", () => {
   if (!fresh(wordsJs)) return { note: "exists" };
   const model = flag("--model", "small.en");
-  const r = spawnSync(PY, [join(STUDIO, "tools", "words.py"), wav, model], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+  const r = spawnPySync([join(STUDIO, "tools", "words.py"), wav, model], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) {
     console.log(`\n  Whisper failed. Install it once with:  pip install openai-whisper\n  ${String(r.stderr || "").trim().split("\n").slice(-3).join("\n  ")}`);
     process.exit(1);

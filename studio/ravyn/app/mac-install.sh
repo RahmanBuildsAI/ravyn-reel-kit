@@ -98,52 +98,55 @@ if has ffmpeg; then done_ "already installed"; else quiet "installing..." brew i
 # also an unrelated pip package called "whisper". So: pick ONE Python Whisper supports on this Mac,
 # make sure it has the real openai-whisper, load it once (the first load is slow), and save which
 # Python it is, so ravyn uses exactly that one (lib/python.mjs reads python.txt).
-ARCH="$(uname -m)"
+# the real chip: uname -m says x86_64 when this Terminal runs in Intel mode (Rosetta) on an Apple chip
+ARCH=x86_64; [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ] && ARCH=arm64
+# run a Python in Apple chip mode on an Apple chip (else torch's Apple chip files won't load)
+pyx() { local p="$1"; shift; if [ "$ARCH" = arm64 ] && arch -arm64 "$p" --version >/dev/null 2>&1; then arch -arm64 "$p" "$@"; else "$p" "$@"; fi; }
 # 0 = real openai-whisper, 1 = none, 2 = the wrong "whisper" package (no import: torch is slow)
-probe() { "$1" -c "import importlib.util as u,sys,os
+probe() { pyx "$1" -c "import importlib.util as u,sys,os
 s=u.find_spec('whisper')
 if s is None: sys.exit(1)
 d=list(s.submodule_search_locations or [])
 sys.exit(0 if d and os.path.exists(os.path.join(d[0],'transcribe.py')) else 2)" >/dev/null 2>&1; }
 # torch (Whisper's engine) needs Python 3.9+, and on Intel Macs 3.12 or older (no newer Intel builds)
-fits() { "$1" -c "import sys; v=sys.version_info[:2]; sys.exit(0 if v>=(3,9) and ('$ARCH'=='arm64' or v<=(3,12)) else 1)" >/dev/null 2>&1; }
+fits() { pyx "$1" -c "import sys; v=sys.version_info[:2]; sys.exit(0 if v>=(3,9) and ('$ARCH'=='arm64' or v<=(3,12)) else 1)" >/dev/null 2>&1; }
 NAME="Python"; row "Python" "checking..."
 CANDS="$(command -v python3 2>/dev/null) /opt/homebrew/bin/python3 /usr/local/bin/python3 /opt/homebrew/opt/python@3.12/bin/python3.12 /usr/local/opt/python@3.12/bin/python3.12"
 xcode-select -p >/dev/null 2>&1 && CANDS="$CANDS /usr/bin/python3"   # without the developer tools this one pops a dialog
 PY=""
 for p in $CANDS; do if [ -x "$p" ] && fits "$p" && probe "$p"; then PY="$p"; break; fi; done   # one that already has Whisper
 [ -z "$PY" ] && for p in $CANDS; do [ -x "$p" ] && fits "$p" && { PY="$p"; break; }; done
-if [ -n "$PY" ]; then done_ "already installed ($("$PY" --version 2>&1 | tr -d '\r\n'))"
+if [ -n "$PY" ]; then done_ "already installed ($(pyx "$PY" --version 2>&1 | tr -d '\r\n'))"
 else
   if [ "$ARCH" = "arm64" ]; then quiet "installing..." brew install python || die "Python didn't install."; PY="$(brew --prefix)/bin/python3"
   else quiet "installing Python 3.12..." brew install python@3.12 || die "Python didn't install."; PY="$(brew --prefix)/opt/python@3.12/bin/python3.12"; fi
   fits "$PY" || die "Python installed but it can't run Whisper on this Mac."
-  done_ "installed ($("$PY" --version 2>&1 | tr -d '\r\n'))"
+  done_ "installed ($(pyx "$PY" --version 2>&1 | tr -d '\r\n'))"
 fi
-PYX="$("$PY" -c 'import sys; print(sys.executable)' 2>/dev/null)"; [ -n "$PYX" ] && PY="$PYX"
+PYX="$(pyx "$PY" -c 'import sys; print(sys.executable)' 2>/dev/null)"; [ -n "$PYX" ] && PY="$PYX"
 
 NAME="Whisper"; row "Whisper" "checking..."
 probe "$PY"; HAS=$?
 if [ $HAS -eq 2 ]; then
-  quiet "removing an unrelated package also called whisper..." "$PY" -m pip uninstall -y whisper
+  quiet "removing an unrelated package also called whisper..." pyx "$PY" -m pip uninstall -y whisper
   probe "$PY"; HAS=$?
 fi
 if [ $HAS -eq 0 ]; then WNOTE="already installed"
 else
   EXTRA=""; [ "$ARCH" != "arm64" ] && EXTRA="numpy<2"   # Intel: the last torch build needs numpy 1
-  quiet "installing: the big one, 10 to 20 minutes..." "$PY" -m pip install --user openai-whisper $EXTRA \
-    || quiet "installing: the big one, 10 to 20 minutes..." "$PY" -m pip install --user --break-system-packages openai-whisper $EXTRA \
+  quiet "installing: the big one, 10 to 20 minutes..." pyx "$PY" -m pip install --user openai-whisper $EXTRA \
+    || quiet "installing: the big one, 10 to 20 minutes..." pyx "$PY" -m pip install --user --break-system-packages openai-whisper $EXTRA \
     || die "Whisper didn't install. Run: $PY -m pip install --user --break-system-packages openai-whisper"
   probe "$PY" || die "Whisper installed but this Python can't find it ($PY)."
   WNOTE="installed"
 fi
 # Intel: the last torch build breaks on numpy 2 ("Numpy is not available" at the first transcription)
-if [ "$ARCH" != "arm64" ] && ! "$PY" -c "import numpy,sys; sys.exit(0 if int(numpy.__version__.split('.')[0])<2 else 1)" >/dev/null 2>&1; then
-  quiet "fixing numpy for Intel Macs..." "$PY" -m pip install --user "numpy<2" \
-    || quiet "fixing numpy for Intel Macs..." "$PY" -m pip install --user --break-system-packages "numpy<2"
+if [ "$ARCH" != "arm64" ] && ! pyx "$PY" -c "import numpy,sys; sys.exit(0 if int(numpy.__version__.split('.')[0])<2 else 1)" >/dev/null 2>&1; then
+  quiet "fixing numpy for Intel Macs..." pyx "$PY" -m pip install --user "numpy<2" \
+    || quiet "fixing numpy for Intel Macs..." pyx "$PY" -m pip install --user --break-system-packages "numpy<2"
 fi
 # load it once here: the first load is the slow one, and a broken install shows up now, not in ravyn
-quiet "getting it ready (the first start takes a minute or two)..." "$PY" -c "import whisper" \
+quiet "getting it ready (the first start takes a minute or two)..." pyx "$PY" -c "import whisper" \
   || die "Whisper is installed but won't start: $(tail -1 "$LOG" 2>/dev/null)"
 mkdir -p "$HOME/Library/Application Support/ravyn" && printf '%s' "$PY" > "$HOME/Library/Application Support/ravyn/python.txt"
 done_ "$WNOTE"

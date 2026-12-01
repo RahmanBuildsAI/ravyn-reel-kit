@@ -7,14 +7,14 @@ import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, writeFileSync, appendFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CACHE } from "./node-ops.mjs";
-import { PY, SAVED, whisperIn, usePython } from "./python.mjs";
+import { PY, SAVED, whisperIn, usePython, pyCmd, spawnPySync, INTEL_MAC } from "./python.mjs";
 
 const LOG = join(CACHE, "whisper-install.log");
 let job = null;   // { running, ok, step, line, error, started }
 
 const fits = (py) => {   // torch needs 3.9+, and on Intel Macs 3.12 or older
-  const intelMac = process.platform === "darwin" && process.arch !== "arm64";
-  const r = spawnSync(py, ["-c", `import sys; v=sys.version_info[:2]; sys.exit(0 if v>=(3,9) and (${intelMac ? "v<=(3,12)" : "True"}) else 1)`], { timeout: 15000, windowsHide: true });
+  // INTEL_MAC is the real chip (process.arch says x64 for an Intel-mode Node on an Apple chip)
+  const r = spawnPySync(["-c", `import sys; v=sys.version_info[:2]; sys.exit(0 if v>=(3,9) and (${INTEL_MAC ? "v<=(3,12)" : "True"}) else 1)`], { timeout: 15000 }, py);
   return r.status === 0;
 };
 function pickPython() {
@@ -54,13 +54,13 @@ export function installWhisper() {
   (async () => {
     try {
       const py = pickPython();
-      if (!py) throw new Error(process.platform === "darwin" && process.arch !== "arm64"
+      if (!py) throw new Error(INTEL_MAC
         ? "this Intel Mac needs Python 3.12 or older for Whisper. In Terminal: brew install python@3.12, then press Install Whisper again"
         : "no Python 3.9 or newer found. Install Python (docs/SETUP), then press Install Whisper again");
-      const pip = (...a) => run(py, ["-m", "pip", ...a]);
+      const pip = (...a) => run(...pyCmd(["-m", "pip", ...a], py));
       if (whisperIn(py) === 2) { job.step = "removing an unrelated package also called whisper"; await pip("uninstall", "-y", "whisper"); }
       job.step = "getting pip ready"; await pip("install", "--user", "--upgrade", "pip");
-      const pkgs = ["openai-whisper", ...(process.platform === "darwin" && process.arch !== "arm64" ? ["numpy<2"] : [])];
+      const pkgs = ["openai-whisper", ...(INTEL_MAC ? ["numpy<2"] : [])];
       job.step = "downloading and installing Whisper (the big one: 10 to 20 minutes)";
       let r = await pip("install", "--user", ...pkgs);
       if (r.code !== 0 && /externally.managed|break-system-packages/i.test(r.out)) r = await pip("install", "--user", "--break-system-packages", ...pkgs);
@@ -68,9 +68,9 @@ export function installWhisper() {
       if (r.code !== 0) throw new Error(`pip could not install it: ${(r.out.trim().split(/\r?\n/).pop() || "").slice(0, 200)}`);
       if (whisperIn(py) !== 0) throw new Error("it installed, but this Python still can't find it");
       job.step = "getting Whisper ready (its first start takes a minute or two)";
-      const w = await run(py, ["-c", "import whisper"], 15);
+      const w = await run(...pyCmd(["-c", "import whisper"], py), 15);
       if (w.code !== 0) throw new Error(`it installed but won't start: ${(w.out.trim().split(/\r?\n/).pop() || "").slice(0, 200)}`);
-      const exe = (spawnSync(py, ["-c", "import sys; print(sys.executable)"], { encoding: "utf8", windowsHide: true }).stdout || "").trim() || py;
+      const exe = (spawnPySync(["-c", "import sys; print(sys.executable)"], { encoding: "utf8" }, py).stdout || "").trim() || py;
       mkdirSync(dirname(SAVED), { recursive: true }); writeFileSync(SAVED, exe);
       usePython(exe);
       Object.assign(job, { running: false, ok: true, step: "done", line: "" });

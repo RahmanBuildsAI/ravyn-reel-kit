@@ -63,8 +63,18 @@ if ! up; then
   fi
   mkdir -p "$STUDIO/.ravyn"
   : >"$LOG"
+  # Apple chip Mac: run an Apple chip Node, in Apple chip mode. An Intel build of Node (or this app
+  # started under Rosetta) runs everything it starts in Intel mode, and then Whisper's torch won't
+  # load ("incompatible architecture (have 'arm64', need 'x86_64')").
+  NODE="$(command -v node)"; RUN=""
+  if [ "$(sysctl -n hw.optional.arm64 2>/dev/null)" = "1" ]; then
+    for n in "$HOME/.local/bin/node" /opt/homebrew/bin/node "$HOME/.volta/bin/node" "$NODE" /usr/local/bin/node; do
+      [ -x "$n" ] && file -bL "$n" 2>/dev/null | grep -qw arm64 && { NODE="$n"; break; }
+    done
+    file -bL "$NODE" 2>/dev/null | grep -qw arm64 && RUN="arch -arm64"
+  fi
   # 75 = ravyn updated itself: start the new version
-  cd "$STUDIO" && nohup bash -c 'while true; do node ravyn/server.mjs "$0" >>"$1" 2>&1; [ $? -eq 75 ] || break; done' "$PORT" "$LOG" >/dev/null 2>&1 &
+  cd "$STUDIO" && nohup bash -c 'while true; do $2 "$3" ravyn/server.mjs "$0" >>"$1" 2>&1; [ $? -eq 75 ] || break; done' "$PORT" "$LOG" "$RUN" "$NODE" >/dev/null 2>&1 &
   STARTED=$!
   for _ in $(seq 1 60); do up && break; kill -0 "$STARTED" 2>/dev/null || break; sleep 0.25; done
   if ! up; then
