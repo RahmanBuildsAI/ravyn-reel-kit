@@ -294,12 +294,21 @@ OK = cancel ${queue.length > 1 ? "them" : "it"}. Cancel = keep ${queue.length > 
     $("#pickCount").textContent = `We found ${found.length} on this computer. You can switch any time under the chat box.`;
     let chosen = found.includes(current) ? current : found[0];
     const ok = $("#pickOk");
-    const paint = () => { for (const r of list.children) r.classList.toggle("on", r.dataset.id === chosen); ok.textContent = `Use ${agents[chosen].name}`; };
-    for (const id of found) {
-      const how = (RUNS.includes(id) ? GROUPS[0] : GROUPS[1]).how;
-      list.append(el("div", { class: "pick-row", "data-id": id, onclick: () => { chosen = id; paint(); }, ondblclick: () => ok.click() },
-        el("span", { class: "pick-radio" }), el("div", {}, el("b", { text: agents[id].name }), el("div", { class: "dim", text: how }))));
-    }
+    const paint = () => { for (const r of list.querySelectorAll(".pick-row")) r.classList.toggle("on", r.dataset.id === chosen); ok.textContent = `Use ${agents[chosen].name}`; };
+    // two kinds, clearly apart: agents that work INSIDE ravyn, and editor agents you paste into
+    const inside = found.filter((id) => RUNS.includes(id)), editors = found.filter((id) => !RUNS.includes(id));
+    const row = (id, kind) => el("div", { class: `pick-row ${kind}`, "data-id": id, onclick: () => { chosen = id; paint(); }, ondblclick: () => ok.click() },
+      el("span", { class: "pick-radio" }),
+      el("div", { class: "pick-main" }, el("b", { text: agents[id].name + (agents[id].experimental ? " (beta)" : "") })),
+      kind === "inside" ? el("span", { class: "pick-badge in", text: "✓ Works inside ravyn" }) : el("span", { class: "pick-badge paste", text: "⧉ Copy and paste" }));
+    if (inside.length) list.append(el("div", { class: "pick-group in" },
+      el("div", { class: "pick-gh" }, el("b", { text: "Works inside ravyn" }), el("span", { class: "pick-rec", text: "Recommended" })),
+      el("div", { class: "pick-gs", text: "Your agent does the work right here: you see every step, the reel updates by itself, nothing to copy." }),
+      ...inside.map((id) => row(id, "inside"))));
+    if (editors.length) list.append(el("div", { class: "pick-group paste" },
+      el("div", { class: "pick-gh" }, el("b", { text: "Opens your editor" })),
+      el("div", { class: "pick-gs", text: `These agents only take requests in their own chat: ravyn copies the request, you paste it there (${MOD}+V, Enter). Slower, and you can't watch it here.` }),
+      ...editors.map((id) => row(id, "paste"))));
     ok.onclick = async () => { current = chosen; fillPick(); dlg.close(); await api("/api/agent/settings", { agent: current }).catch(() => {}); bubble("done", `ravyn will use ${agents[current].name}.`); };
     paint();
     if (!$("#dlgSetup").open) dlg.showModal(); else $("#dlgSetup").addEventListener("close", () => dlg.showModal(), { once: true });

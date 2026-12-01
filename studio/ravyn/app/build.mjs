@@ -69,7 +69,7 @@ else {
 /* ---- ravyn-setup.exe: the one Windows download (a separate file on the release, not inside the kit) */
 if (csc) {
   const REL = join(KIT, "..", "release"); mkdirSync(REL, { recursive: true });
-  const r2 = spawnSync(csc, ["/nologo", "/target:winexe", "/optimize+", `/win32icon:${icoFile}`, `/out:${join(REL, "ravyn-setup.exe")}`, "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll", join(HERE, "setup.cs")], { encoding: "utf8" });
+  const r2 = spawnSync(csc, ["/nologo", "/target:winexe", "/optimize+", `/win32icon:${icoFile}`, `/out:${join(REL, "ravyn-setup.exe")}`, `/resource:${join(HERE, "icon-256.png")},ravyn.png`, "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll", join(HERE, "setup.cs")], { encoding: "utf8" });
   if (r2.status !== 0) { console.log(r2.stdout, r2.stderr); process.exit(1); }
   console.log("built release/ravyn-setup.exe");
 }

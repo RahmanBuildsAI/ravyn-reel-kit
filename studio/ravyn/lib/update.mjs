@@ -5,7 +5,7 @@
 //   git  the kit folder is a git clone (e.g. a private beta): git fetch / git pull, with your own login
 //   zip  anything else: the latest GitHub release of the repo in update-source.json, its zip
 // Nothing about you is sent: one request to GitHub for the latest release, like opening the page.
-import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, copyFileSync, renameSync, rmSync, createWriteStream } from "node:fs";
+import { existsSync, readFileSync, writeFileSync, mkdirSync, readdirSync, statSync, copyFileSync, chmodSync, renameSync, rmSync, createWriteStream } from "node:fs";
 import { join, dirname, relative } from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
 import { Readable } from "node:stream";
@@ -89,7 +89,8 @@ function unzip(zip, dir) {
   const r = process.platform === "win32"
     ? spawnSync("powershell", ["-NoProfile", "-NonInteractive", "-Command", `Expand-Archive -LiteralPath '${zip.replace(/'/g, "''")}' -DestinationPath '${dir.replace(/'/g, "''")}' -Force`], { encoding: "utf8", windowsHide: true, timeout: 180000 })
     : spawnSync("unzip", ["-q", "-o", zip, "-d", dir], { encoding: "utf8", timeout: 180000 });
-  if (r.status !== 0) throw new Error("could not unpack the update: " + (r.stderr || "").trim().split("\n").pop());
+  // Mac/Linux unzip exits 1 for warnings only (e.g. "\" paths in a zip made on Windows): still unpacked
+  if (r.status !== 0 && !(process.platform !== "win32" && r.status === 1)) throw new Error("could not unpack the update: " + (r.stderr || "").trim().split("\n").pop());
   // a GitHub source zip has one top folder; a kit zip has the files at the top
   let root = dir;
   while (!existsSync(join(root, "VERSION")) && !existsSync(join(root, "studio"))) { const kids = readdirSync(root); if (kids.length !== 1 || !statSync(join(root, kids[0])).isDirectory()) break; root = join(root, kids[0]); }
@@ -125,6 +126,8 @@ async function applyZip(info) {
     for (const rel of done) { const b = join(backup, rel); try { if (existsSync(b)) copyFileSync(b, join(KIT, rel)); } catch {} }
     throw new Error(`the update stopped and was undone: ${e.message}`);
   }
+  // Mac/Linux: launchers must stay runnable (a file that is new in this update gets no run bit from copy)
+  if (process.platform !== "win32") for (const rel of done) if (/\.(command|sh)$|^ravyn\.app\/Contents\/MacOS\//.test(rel)) { try { chmodSync(join(KIT, rel), 0o755); } catch {} }
   rmSync(join(work, "new"), { recursive: true, force: true }); rmSync(zip, { force: true });
   return { files: done.length, backup: relative(KIT, backup).replace(/\\/g, "/") };
 }

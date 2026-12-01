@@ -596,3 +596,26 @@ body.locked #rvAgent .ag-presets button{opacity:.5}
 .rvn-tag.check{color:#C9B8FF !important;background:rgba(124,92,255,.2) !important}
 .rvn-tag.done{color:var(--n-done) !important;background:rgba(95,203,142,.12) !important}
 .rvn-seg button:nth-child(1) b{color:#C9B8FF}.rvn-seg button:nth-child(2) b{color:var(--n-open)}.rvn-seg button:nth-child(3) b{color:var(--n-done)}
+
+/* ---- the agent picker (12-01): works inside ravyn vs copy and paste, impossible to miss */
+.pick-group{display:flex;flex-direction:column;gap:4px;padding:10px;border-radius:12px;margin-bottom:10px}
+.pick-group.in{background:rgba(95,203,142,.06);border:1px solid rgba(95,203,142,.28)}
+.pick-group.paste{background:#131217;border:1px solid #24232B}
+.pick-gh{display:flex;align-items:center;gap:8px}
+.pick-gh b{font-size:13.5px;color:var(--fg)}
+.pick-rec{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:#062413;background:#5FCB8E;border-radius:5px;padding:2px 6px}
+.pick-gs{font-size:12px;line-height:1.4;color:var(--dim);margin-bottom:4px}
+.pick-row{align-items:center !important}
+.pick-main{flex:1;min-width:0}
+.pick-badge{flex:none;font-size:11px;font-weight:700;border-radius:20px;padding:3px 9px;white-space:nowrap}
+.pick-badge.in{color:#5FCB8E;background:rgba(95,203,142,.14);border:1px solid rgba(95,203,142,.35)}
+.pick-badge.paste{color:#a8a3b8;background:#1b1a21;border:1px solid #2c2a34}
+.pick-row.paste b{color:#c9c5d6}
+
+/* ---- the agent box's bottom row never loses a button (12-01, his bug: Send fell off a narrow panel) */
+#agentBox .ag-input > .row:last-child{flex-wrap:wrap;gap:6px;row-gap:6px;align-items:center}
+#agentBox .ag-input > .row:last-child > *{flex:none;white-space:nowrap}
+#agentBox .ag-input #agentPick{flex:1 1 130px;min-width:0;max-width:100%}
+#agentBox .ag-input > .row:last-child .spacer{flex:1 1 0;min-width:0}
+/* + New at the top of the chat starts a new chat; the second one down here only took space */
+#agentBox.compact #agentNew,#agentBox.pop #agentNew{display:none !important}

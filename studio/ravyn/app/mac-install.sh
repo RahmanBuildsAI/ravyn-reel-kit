@@ -13,7 +13,7 @@ die()  { printf '\n  \033[31m%s\033[0m\n\n' "$1"; read -n 1 -s -r -p "  Press an
 has()  { command -v "$1" >/dev/null 2>&1; }
 
 clear
-printf '\n  \033[1mInstall ravyn\033[0m\n  Your reel editor, with your AI agent inside.\n\n'
+printf '\n  \033[1mInstall ravyn\033[0m\n  Your reel editor, with your AI agent inside.\n  Crafted by @rahmanbuilds (rahmanbuilds.com). Free to use, not for resale.\n\n'
 printf '  This installs what ravyn needs and skips anything you already have.\n'
 printf '  The first time takes 10 to 30 minutes (Whisper is a big download).\n'
 printf '  Your Mac may ask for your password once (for Homebrew).\n\n'
@@ -60,7 +60,8 @@ else
     [ -z "$URL" ] && die "Couldn't find the ravyn download on GitHub. Check your internet and try again."
     ZIP="$TMP/ravyn.zip"; curl -fL -H 'User-Agent: ravyn-setup' -o "$ZIP" "$URL" || die "The download didn't finish. Try again."
   fi
-  unzip -q "$ZIP" -d "$TMP/x" || die "Couldn't unpack the download."
+  # unzip exits 1 on warnings only (an older zip made on Windows has "\" paths): that still unpacked
+  unzip -q "$ZIP" -d "$TMP/x"; [ $? -le 1 ] || die "Couldn't unpack the download."
   ROOT="$TMP/x"
   # a GitHub source zip has one top folder; a ravyn release zip has the files at the top
   while ! is_kit "$ROOT" && [ "$(ls -A "$ROOT" | wc -l | tr -d ' ')" = "1" ] && [ -d "$ROOT/$(ls -A "$ROOT")" ]; do ROOT="$ROOT/$(ls -A "$ROOT")"; done
