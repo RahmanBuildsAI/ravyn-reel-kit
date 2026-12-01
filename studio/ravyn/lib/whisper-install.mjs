@@ -4,7 +4,7 @@
 // one), then saves that Python (python.txt) so ravyn, the setup check and ingest all use it.
 // The whole log is in studio/.ravyn/whisper-install.log.
 import { spawn, spawnSync } from "node:child_process";
-import { mkdirSync, writeFileSync, appendFileSync } from "node:fs";
+import { mkdirSync, writeFileSync, appendFileSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { CACHE } from "./node-ops.mjs";
 import { PY, SAVED, whisperIn, usePython } from "./python.mjs";
@@ -40,7 +40,12 @@ function run(cmd, args, timeoutMin = 40) {
   });
 }
 
-export function whisperStatus() { return job || { running: false }; }
+export function whisperStatus() {
+  if (!job) return { running: false };
+  // the log lives in studio/.ravyn, which Finder hides: send its end with the status
+  let log = ""; try { log = readFileSync(LOG, "utf8").split(/\r?\n/).slice(-60).join("\n"); } catch {}
+  return { ...job, log: job.running ? "" : log };
+}
 
 export function installWhisper() {
   if (job?.running) return job;

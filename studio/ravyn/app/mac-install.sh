@@ -100,9 +100,11 @@ if has ffmpeg; then done_ "already installed"; else quiet "installing..." brew i
 # Python it is, so ravyn uses exactly that one (lib/python.mjs reads python.txt).
 ARCH="$(uname -m)"
 # 0 = real openai-whisper, 1 = none, 2 = the wrong "whisper" package (no import: torch is slow)
-probe() { "$1" -c "import importlib.util as u,sys
+probe() { "$1" -c "import importlib.util as u,sys,os
 s=u.find_spec('whisper')
-sys.exit(1 if s is None else 0 if s.submodule_search_locations and u.find_spec('whisper.transcribe') else 2)" >/dev/null 2>&1; }
+if s is None: sys.exit(1)
+d=list(s.submodule_search_locations or [])
+sys.exit(0 if d and os.path.exists(os.path.join(d[0],'transcribe.py')) else 2)" >/dev/null 2>&1; }
 # torch (Whisper's engine) needs Python 3.9+, and on Intel Macs 3.12 or older (no newer Intel builds)
 fits() { "$1" -c "import sys; v=sys.version_info[:2]; sys.exit(0 if v>=(3,9) and ('$ARCH'=='arm64' or v<=(3,12)) else 1)" >/dev/null 2>&1; }
 NAME="Python"; row "Python" "checking..."

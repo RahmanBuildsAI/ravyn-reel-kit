@@ -256,7 +256,11 @@ function whisperButton() {
       note.textContent = `${s.step[0].toUpperCase() + s.step.slice(1)}. ${min ? `${min} min so far. ` : ""}You can leave this open.` + (s.line ? `
 ${s.line}` : "");
     } else if (s.ok) { btn.textContent = "Whisper is installed ✓"; note.textContent = ""; showSetup({ fresh: true }); }
-    else if (s.error) { btn.disabled = false; btn.textContent = "Try again"; note.textContent = `It didn't work: ${s.error}. The full log is in studio/.ravyn/whisper-install.log.`; }
+    else if (s.error) {
+      btn.disabled = false; btn.textContent = "Try again"; note.textContent = `It didn't work: ${s.error}.`;
+      // the log lives in a hidden folder (.ravyn), so show it right here, ready to copy and send
+      if (s.log) { wrap.querySelector(".setup-log")?.remove(); wrap.append(el("details", { class: "setup-log" }, el("summary", { text: "Show what happened (copy this if you ask for help)" }), el("pre", { text: s.log }))); }
+    }
   };
   const poll = async () => {
     let s; try { s = await api("/api/setup/whisper"); } catch { return setTimeout(poll, 3000); }

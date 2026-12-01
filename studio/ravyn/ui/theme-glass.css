@@ -624,3 +624,6 @@ body.locked #rvAgent .ag-presets button{opacity:.5}
 .setup-install{display:flex;flex-direction:column;gap:6px;margin-top:8px;align-items:flex-start}
 .setup-progress{white-space:pre-line;font-size:12px;line-height:1.45;max-width:100%;overflow-wrap:anywhere}
 .setup-progress:empty{display:none}
+.setup-log{width:100%;font-size:12px;color:var(--dim)}
+.setup-log summary{cursor:pointer;user-select:none}
+.setup-log pre{max-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;background:#0c0b10;border:1px solid #24232B;border-radius:8px;padding:8px;margin:6px 0 0;user-select:text}

@@ -19,7 +19,9 @@ export const SAVED = WIN
     : join(homedir(), ".config", "ravyn", "python.txt");
 
 // 0 = real openai-whisper, 1 = no whisper, 2 = the wrong "whisper" package, 3 = this Python doesn't run
-const PROBE = "import importlib.util as u,sys\ns=u.find_spec('whisper')\nsys.exit(1 if s is None else 0 if s.submodule_search_locations and u.find_spec('whisper.transcribe') else 2)";
+// files only: find_spec of a top-level name does not run it (find_spec("whisper.transcribe") WOULD import
+// whisper, i.e. torch: slow on a Mac, and a load error then looked like "not installed")
+const PROBE = "import importlib.util as u,sys,os\ns=u.find_spec('whisper')\nif s is None: sys.exit(1)\nd=list(s.submodule_search_locations or [])\nsys.exit(0 if d and os.path.exists(os.path.join(d[0],'transcribe.py')) else 2)";
 export function whisperIn(py) {
   try { const r = spawnSync(py, ["-c", PROBE], { timeout: 15000, windowsHide: true }); return r.status ?? 3; } catch { return 3; }
 }
