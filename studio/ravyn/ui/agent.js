@@ -1,6 +1,7 @@
 // The Agent panel: ask your AI agent for an edit without leaving ravyn. The server runs the agent
 // in the background (lib/agent.mjs) and streams what it does; the project reloads by itself when
 // the agent rebuilds it. Also the setup check shown on first launch.
+import { withAt } from "/ui/footage.js";
 import { S, bus, api, saveNow, setTime } from "/ui/state.js";
 import { $, el, MOD, isMac } from "/ui/util.js";
 import { madeStrip } from "/ui/made.js";
@@ -300,8 +301,8 @@ export function initAgent(actions) {
   const pane = $("#agentPresets");
   for (const p of PRESETS) pane.append(el("button", { "data-agent-preset": p.id, title: p.sub, onclick: () => send(p.prompt(), { label: p.label }) }, el("b", { text: p.chip || p.label }), el("span", { text: p.sub })));
   const input = $("#agentInput");
-  $("#agentSend").onclick = () => { const t = input.value; input.value = ""; send(t); };
-  $("#agentNow").onclick = () => { const t = input.value; input.value = ""; stopAndSend(t); };
+  $("#agentSend").onclick = () => { const t = input.value; input.value = ""; const full = withAt(t); send(full, full === t ? {} : { label: t }); };
+  $("#agentNow").onclick = () => { const t = input.value; input.value = ""; stopAndSend(withAt(t)); };
   input.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.ctrlKey || !e.shiftKey)) { e.preventDefault(); $("#agentSend").click(); } });
   $("#agentStop").onclick = () => {
     // queued messages would go right after the stop: ask what you want

@@ -4,18 +4,23 @@
 // does not matter whether the wizard, the agent or you did it.
 import { bus, api } from "/ui/state.js";
 import { $, el, MOD } from "/ui/util.js";
+import { footagePanel, dropZone, upload } from "/ui/footage.js";
 import { askAgent, agentBusy, choices, choiceReply, currentChat } from "/ui/agent.js";
 
 // what you see: five steps in a row across the top, the same names as the editor's steps bar.
 // Each holds one or two of the steps above (Record also prepares the take; Board also picks the look).
-const GROUPS = [
-  { id: "script", title: "Script", steps: ["topic", "script"] },
-  { id: "record", title: "Record", steps: ["record", "prepare"] },
-  { id: "board", title: "Board", steps: ["style", "board"] },
+const ALL_GROUPS = [
+  { id: "footage", title: "Footage", steps: ["footage", "prepare"], src: "footage" },
+  { id: "script", title: "Script", steps: ["topic", "script"], src: "script" },
+  { id: "record", title: "Record", steps: ["record", "prepare"], src: "script" },
+  { id: "look", title: "Look", steps: ["style"] },
+  { id: "board", title: "Board", steps: ["board"] },
   { id: "build", title: "Finish", steps: ["build"] },
   { id: "render", title: "Render", steps: ["render"] },
 ];
-const groupOf = (id) => GROUPS.find((g) => g.id === id || g.steps.includes(id))?.id || "script";
+// a reel from clips has one Footage step; a scripted reel has Script and Record
+const groups = (s = st) => ALL_GROUPS.filter((g) => !g.src || g.src === (s?.source === "footage" ? "footage" : "script"));
+const groupOf = (id, s = st) => groups(s).find((g) => g.id === id || g.steps.includes(id))?.id || groups(s)[0].id;
 const groupDone = (g) => g.steps.every((k) => st?.steps?.[k]);
 let reel = null, st = null, view = null, home = null, poll = 0, feed = null, jobLine = "";
 // the list format lets the wizard put a "Use this" button on each idea
@@ -155,7 +160,7 @@ function paintSteps() {
   list.hidden = !st;
   if (!st) return;
   const cur = groupOf(st.current);
-  for (const [i, g] of GROUPS.entries()) {
+  for (const [i, g] of groups().entries()) {
     const done = groupDone(g);
     if (i) list.append(el("span", { class: "wz-link" + (done ? " done" : "") }));
     list.append(el("button", { class: `wz-step${done ? " done" : ""}${cur === g.id && !done ? " cur" : ""}${view === g.id ? " on" : ""}`, onclick: () => { view = g.id; paint(); } },
@@ -177,28 +182,32 @@ function paint() {
   });
   $("#wzTitle").textContent = st ? `Reel ${st.reel} · ${st.title || st.topic}` : "New reel";
   if (!st) return paintHome(b);
-  const G = GROUPS.find((x) => x.id === view);
-  if (view === "script") { if (!st.steps.script) stepTopic(b); stepScript(b); }
+  const G = groups().find((x) => x.id === view);
+  if (view === "footage") stepFootage(b);
+  else if (view === "look") stepLook(b);
+  else if (view === "script") { if (!st.steps.script) stepTopic(b); stepScript(b); }
   else if (view === "record") { stepRecord(b); if (st.steps.record) stepPrepare(b); }
-  else if (view === "board") { if (!st.steps.board) stepStyle(b); stepBoard(b); }
+  else if (view === "board") stepBoard(b);
   else if (view === "build") stepBuild(b);
   else stepRender(b);
   liveBox(b);
-  const i = GROUPS.indexOf(G);
-  if (groupDone(G) && i < GROUPS.length - 1) b.append(el("div", { class: "wz-next" }, btn(`Next: ${GROUPS[i + 1].title} →`, () => { view = GROUPS[i + 1].id; if (!agentBusy()) feed = null; paint(); }, "primary")));
+  const GS = groups(), i = GS.indexOf(G);
+  if (groupDone(G) && i < GS.length - 1) b.append(el("div", { class: "wz-next" }, btn(`Next: ${GS[i + 1].title} →`, () => { view = GS[i + 1].id; if (!agentBusy()) feed = null; paint(); }, "primary")));
 }
 
 /* ---------------------------------------------------------------- the steps */
 /* the front door (the approved flow board): three ways in, "I have a script" first */
-let door = null;   // null = the three doors, "paste", "write"
+let door = null;   // null = the four doors, "footage", "paste", "write"
 function paintHome(b) {
+  if (door === "footage") return paintFootage(b);
   if (door === "paste") return paintPaste(b);
   if (door === "write") return paintWrite(b);
   b.append(el("h3", { text: "How do you want to start?" }));
   const card = (icon, title, sub, label, on, primary) => el("button", { class: "wz-door" + (primary ? " main" : ""), onclick: on },
     el("span", { class: "wz-door-ic", text: icon }), el("b", { text: title }), el("span", { class: "dim", text: sub }), el("span", { class: "wz-door-go", text: label }));
   b.append(el("div", { class: "wz-doors" },
-    card("¶", "I have a script", "Paste it. Your words stay exactly as they are, and you go straight to recording.", "Paste my script →", () => { door = "paste"; paint(); }, true),
+    card("▶", "I have footage", "Drop your clips in. No script, no forms: ravyn cuts it and your agent edits it.", "Add my footage →", () => { door = "footage"; paint(); }, true),
+    card("¶", "I have a script", "Paste it. Your words stay exactly as they are, and you go straight to recording.", "Paste my script →", () => { door = "paste"; paint(); }),
     card("✎", "Help me write one", "Tell it the idea in one line. Your agent writes the hook, the beats and the captions with you.", "Write with my agent →", () => { door = "write"; paint(); }),
     card("◎", "I need an idea", "Your agent searches what's new in your niche and brings back 3 topics with sources.", "Find me a topic →", () => { door = "write"; paint(); agent(TOPIC_PROMPT, "Find me a topic"); })));
   liveBox(b, { onPick: async (t) => { const s = await api("/api/wizard/start", { topic: t }); reel = s.reel; view = null; door = null; if (!agentBusy()) feed = null; await refresh(); } });
@@ -208,8 +217,94 @@ function carryOn(b) {
   if (!home?.reels?.length) return;
   b.append(el("h4", { text: "Or carry on with one you started" }));
   for (const r of home.reels) b.append(el("button", { class: "wz-reel", onclick: async () => { reel = r.reel; view = null; door = null; await refresh(); } },
-    el("b", { text: `Reel ${r.reel} · ${r.topic}` }), el("span", { class: "dim", text: r.current === "done" ? "finished" : `next: ${GROUPS.find((g) => g.id === groupOf(r.current))?.title}` })));
+    el("b", { text: `Reel ${r.reel} · ${r.topic}` }), el("span", { class: "dim", text: r.current === "done" ? "finished" : `next: ${groups(r).find((g) => g.id === groupOf(r.current, r))?.title}` })));
 }
+/* "I have footage": one drop zone and one optional line. The reel exists once the first file lands */
+function paintFootage(b) {
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "Drop your footage in", style: { margin: "0" } })));
+  const wish = el("input", { type: "text", class: "ft-wish", "data-key": "footage-brief", placeholder: "Anything your agent should know? (optional) e.g. 45 seconds, punchy" });
+  const zone = dropZone({ title: "Drop files here", sub: "or click to choose. One clip or twenty; photos, logos and music too.", onFiles: async (files, z) => {
+    if (z.busy) return; z.busy = true;
+    try {
+      const s = await api("/api/wizard/footage", { brief: wish.value });
+      const r = await upload(s.reel, files, z.progress);
+      if (!r.added) { z.busy = false; return; }
+      reel = s.reel; view = "footage"; door = null; drafts["footage-brief"] = ""; await refresh({ force: true });
+    } catch (e) { z.busy = false; bus.emit("toast", { text: e.message, bad: true }); }
+  } });
+  b.append(zone, wish, p("That's all. ravyn sorts it into folders and your agent works out the rest. You approve the board.", "dim"));
+}
+/* one panel per reel, kept across redraws, so nothing you are doing in it is lost */
+const ftPanels = {};
+function stepFootage(b) {
+  const pn = (ftPanels[reel] ||= footagePanel({ reel, ask: (prompt, label) => agent(prompt, label), onChange: () => refresh() }));
+  b.append(pn.el); pn.reload();
+  const wish = el("input", { type: "text", class: "ft-wish", "data-key": `brief-ft-${reel}`, value: st.brief || "", placeholder: "Anything your agent should know? (optional) e.g. 45 seconds, punchy" });
+  wish.addEventListener("change", () => api("/api/wizard/update", { reel, brief: wish.value }).catch(() => {}));
+  if (!st.steps.board) b.append(wish);
+  if (st.busy === "prepare" && !jobLine) jobLine = "Preparing your footage…";
+  const prep = async (keep) => {
+    jobLine = "Preparing your footage…"; paint();
+    try { await api("/api/wizard/update", { reel, brief: wish.value }); await api("/api/wizard/prepare", { reel, keep }); jobLine = ""; await refresh({ force: true }); if (st.steps.prepare && !keep) { view = "look"; paint(); } }
+    catch (e) { jobLine = ""; bus.emit("toast", { text: e.message, bad: true }); refresh({ force: true }); }
+  };
+  if (!st.footageCount) return b.append(p("Add your footage first.", "warn"));
+  if (st.steps.board) return b.append(p("This reel has a board already. New files here are extra footage: tell your agent what to do with them.", "dim"));
+  if (st.steps.prepare && st.rough) {
+    const r = st.rough, cut = r.pauses + r.retakes.length;
+    b.append(el("div", { class: "row wz-row" }, p(r.kept ? `Ready: ${r.after.toFixed(0)} s, nothing cut out.` : cut ? `Ready: ${r.before.toFixed(0)} s is now ${r.after.toFixed(0)} s. Cut ${[r.pauses ? `${r.pauses} pause${r.pauses === 1 ? "" : "s"}` : "", r.retakes.length ? `${r.retakes.length} line${r.retakes.length === 1 ? "" : "s"} you said again` : ""].filter(Boolean).join(" and ")}.` : `Ready: ${r.after.toFixed(0)} s.`, "ok"), el("span", { class: "spacer" }),
+      btn(r.kept ? "Cut the pauses" : "Keep everything", () => prep(!r.kept), "quiet"), btn("Prepare again", () => prep(r.kept), "quiet")));
+    if (r.retakes.length && !r.kept) b.append(p(`Cut: ${r.retakes.slice(0, 3).map((x) => `“${x.length > 60 ? x.slice(0, 57) + "…" : x}”`).join("  ")}`, "dim"));
+    return;
+  }
+  if (st.steps.prepare) return b.append(p(`Ready: no talking, so your agent cuts it from the pictures and the music.`, "ok"));
+  if (st.busy) return;
+  const go = btn(st.listening ? "Listening to your clips…" : "Use this footage →", () => prep(false), "primary big"); go.disabled = !!st.listening;
+  b.append(go);
+}
+
+/* the look: the same 3 moments of your own footage, in 3 looks, before any board */
+let ownStyle = {};
+function stepLook(b) {
+  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : "Prepare your take first.", "warn"));
+  if (st.steps.board) return b.append(p("This reel's look is in its board. Make a new board to change it.", "dim"));
+  if (ownStyle[reel]) {
+    b.append(el("div", { class: "row wz-row" }, btn("← Back to the 3 looks", () => { ownStyle[reel] = false; paint(); }, "quiet")));
+    stepStyle(b);
+    const ok = (st.styleMode !== "describe" || st.styleBrief) && (st.styleMode !== "reference" || st.styleRef);
+    const use = btn("Use this and go to the board →", async () => { try { if (st.styleMode === "look") await api("/api/wizard/update", { reel, styleMode: "pick" }); await api("/api/wizard/update", { reel, lookOk: true }); } catch (e) { return bus.emit("toast", { text: e.message, bad: true }); } view = "board"; refresh({ force: true }); }, "primary big");
+    use.disabled = !ok; b.append(use); return;
+  }
+  const L = st.looks, busyNow = agentBusy();
+  const skip = btn("Skip, I'll pick a style myself", () => { ownStyle[reel] = true; paint(); }, "quiet");
+  if (!L) {
+    b.append(el("h3", { text: "See your footage in 3 looks" }), p("Your agent takes 3 moments of your footage and makes each one in 3 different looks. You pick the one you like, then it builds the board in it."));
+    const go = btn("Show me 3 looks", () => agent(st.prompts.looks, "Show me 3 looks"), "primary big"); go.disabled = busyNow;
+    return b.append(el("div", { class: "row wz-row" }, go, skip));
+  }
+  b.append(el("div", { class: "row wz-row" }, el("h3", { text: "Which look do you want?", style: { margin: "0" } }), el("span", { class: "spacer" }), skip));
+  const choose = async (l) => { try { await api("/api/wizard/look", { reel, id: l.id }); view = "board"; await refresh({ force: true }); } catch (e) { bus.emit("toast", { text: e.message, bad: true }); } };
+  const grid = el("div", { class: "lk-grid" });
+  for (const l of L.looks) grid.append(el("div", { class: "lk" + (st.styleMode === "look" && st.look === l.id ? " on" : "") },
+    el("b", { text: l.name }), el("span", { class: "dim", text: l.blurb }),
+    el("button", { class: "lk-pics", title: "see it big", onclick: () => lookBig(l, L.lines, choose) }, ...l.frames.map((f) => el("img", { src: f, alt: "" }))),
+    btn("Use this", () => choose(l), "primary")));
+  const mix = el("input", { type: "text", "data-key": `mix-${reel}`, placeholder: `or mix them: ${L.looks[0].name}'s captions with ${(L.looks[1] || L.looks[0]).name}'s colours` });
+  const makeMix = btn("Make that one", async () => { const t = mix.value.trim(); if (!t) return mix.focus(); const r = await api("/api/wizard/looks-mix", { reel, ask: t }); drafts[`mix-${reel}`] = ""; agent(r.prompt, t); });
+  mix.addEventListener("keydown", (e) => { if (e.key === "Enter") makeMix.click(); });
+  const more = btn("↻ Show me 3 more", () => agent(st.prompts.looksMore, "Show me 3 more looks"));
+  more.disabled = makeMix.disabled = busyNow;
+  b.append(grid, el("div", { class: "wz-ask" }, mix, makeMix, more));
+}
+function lookBig(l, lines, choose) {
+  const d = el("dialog", { class: "lk-big" }, el("div", { class: "row" }, el("h3", { text: l.name }), el("span", { class: "dim", text: l.blurb }), el("span", { class: "spacer" }), btn("Close", () => d.close(), "quiet"), btn("Use this look →", () => { d.close(); choose(l); }, "primary")),
+    el("div", { class: "lk-row" }, ...l.frames.map((f, i) => el("figure", {}, el("img", { src: f, alt: "" }), lines[i] ? el("figcaption", { class: "dim", text: lines[i] }) : null))));
+  // Esc or a click outside closes it (ravyn's own Esc shortcut would swallow the key)
+  d.addEventListener("keydown", (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); d.close(); } });
+  d.addEventListener("click", (e) => { if (e.target === d) d.close(); });
+  d.addEventListener("close", () => d.remove()); document.body.append(d); d.showModal();
+}
+
 /* "I have a script": paste, see the length, use it */
 function paintPaste(b) {
   b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "Paste your script", style: { margin: "0" } })));
@@ -386,9 +481,9 @@ function stepStyle(b) {
 }
 
 function stepBoard(b) {
-  if (!st.steps.prepare) return b.append(p("Prepare your take first.", "warn"));
+  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : "Prepare your take first.", "warn"));
+  if (!st.steps.style) return b.append(p("Pick a look first.", "warn"), btn("Pick a look →", () => { view = "look"; paint(); }, "primary big"));
   b.append(p("Your agent builds the first cut, every scene and its move with no sound yet, and makes a still board: one frame per scene. A note on a still takes a minute; a note on a render takes an hour."));
-  if (!st.steps.board && !st.steps.style) return b.append(p(st.styleMode === "describe" ? "Describe the look above first, then make the board." : "Drop the reel you like above first, then make the board.", "warn"));
   if (!st.steps.board) return b.append(btn("Make the board", () => agent(st.prompts.board, "Make the board"), "primary big"));
   // review the stills on the big screen too: same notes, pinned on the frame
   b.append(bigReview("Close this window and review the still board on the big screen: one still per scene, and you pin a note right on the frame (N). Switch to Animated there any time.", "board"));
@@ -514,13 +609,16 @@ export function initWizard() {
   const NEXT = { probe: [2, "Making a clean copy of your video (the longest part for a big file)"], "facecam-fix": [3, "Pulling out the sound"], audio: [4, "Turning your voice into timed words (Whisper)"], words: [5, "Finding your jump cuts"], cuts: [5, "Creating the project"] };
   bus.on("job-log", (d) => {
     if (d.job !== "prepare") return;
-    const m = String(d.text || "").match(/^\[([\w-]+)\]/); if (!m || !NEXT[m[1]]) return;
+    const m = String(d.text || "").match(/^\[([\w-]+)\]/); if (!m) return;
+    const FT = { join: "Joining your talking clips", listen: "Writing down every word (Whisper)", cut: "Cutting the pauses", probe: "Making a clean copy", audio: "Timing every word again", words: "Finding the cut points" };
+    if (st?.source === "footage") { if (FT[m[1]]) { jobLine = `Preparing your footage: ${FT[m[1]]}…`; if (dlg().open) paintFeed(); } return; }
+    if (!NEXT[m[1]]) return;
     const [n, what] = NEXT[m[1]]; jobLine = `Preparing your take · step ${n} of 5: ${what}…`;
     if (dlg().open) paint();
   });
   bus.on("job-state", (d) => {
     if (d.job !== "prepare") return;
-    if (d.state === "start") jobLine = "Preparing your take · step 1 of 5: checking your video…";
+    if (d.state === "start") jobLine = st?.source === "footage" ? "Preparing your footage…" : "Preparing your take · step 1 of 5: checking your video…";
     else { jobLine = ""; if (d.state === "error") feed = { label: "Prepare", step: "", texts: [], note: "", error: d.error || "the prepare step stopped: open the Log", done: true }; }
     if (dlg().open) refresh({ force: true });
   });
@@ -542,6 +640,6 @@ export function initWizard() {
     if (!dlg().open) return;
     paintFeed();
     // the agent may have made a new board: read it again now, not on the next redraw
-    if (d.kind === "done") { boardFrames = null; refresh({ force: view === "board" && !boardPop }); }
+    if (d.kind === "done") { boardFrames = null; refresh({ force: view === "look" || (view === "board" && !boardPop) }); }
   });
 }

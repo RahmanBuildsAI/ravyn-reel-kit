@@ -594,8 +594,13 @@ export function windowRect(fc, state, W = 1080, H = 1920) {
 }
 /* the scenes: one span per state change, from the block's start to the project end */
 export function sceneSpans(p) {
-  const fc = facecamOf(p); if (!fc) return [];
+  const fc = facecamOf(p);
   const end = r3(projectDuration(p));
+  if (!fc) {   // footage with no talking: the build lists its own scene starts (p.sceneTimes)
+    if (!(p.sceneTimes || []).length) return [];
+    const pts = [...new Set([0, ...p.sceneTimes.map((t) => r3(+t || 0))])].filter((t) => t >= 0 && t < end - 0.05).sort((a, b) => a - b);
+    return pts.map((t, i) => { const e = pts[i + 1] ?? end; return { id: `S${String(i + 1).padStart(2, "0")}`, t, end: e, dur: r3(e - t), state: "none", sys: null, idx: i }; });
+  }
   const states = [...(fc.states || [])].filter((s) => s.t < end).sort((a, b) => a.t - b.t);
   if (!states.length || states[0].t > fc.start + EPS) states.unshift({ t: fc.start, state: "full" });
   const out = [];

@@ -88,7 +88,7 @@ export function wordsAt(p, t, span = 1.6) {
 }
 /* the full context of a spot at t, written into the note when you make it */
 export function captureContext(p, t, x, y, w = 0, h = 0, to = null) {
-  const scenes = M.facecamOf(p) ? M.sceneSpans(p) : [];
+  const scenes = M.sceneSpans(p);
   const sc = scenes.find((s) => t >= s.t - M.EPS && t < s.end);
   return {
     clips: clipsUnder(p, t, x, y, w, h).slice(0, 8),

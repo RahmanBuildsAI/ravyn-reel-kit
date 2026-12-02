@@ -53,6 +53,10 @@ The first time takes 10 to 30 minutes, mostly Whisper. Then log in to your AI ag
 3. Say: **"Read CLAUDE.md and help me fill in the About me section."**
 4. Then: **"Make my first reel. Walk me through it."**
 
+**No script? Start from footage.** In ravyn: **+ New reel > I have footage**, drop your clips in (photos, logos
+and music too). ravyn sorts them into folders, cuts long pauses and lines you said twice, and your agent shows
+your own footage in 3 looks before it makes the board. The **Footage** key holds every reel's files.
+
 **The ravyn app:** double-click **`ravyn.exe`** (Windows) or **`ravyn.app`** (Mac) in this folder. It starts
 ravyn with no terminal, opens it in its own window, finds your agent and checks you are logged in (if not, the
 Setup check has a **Log in** button). Close the window to quit; if your agent is mid-task, ravyn finishes it in

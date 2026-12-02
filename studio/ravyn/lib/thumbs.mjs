@@ -11,7 +11,7 @@ import { sceneSpans, facecamOf, projectDuration, r3 } from "./model.mjs";
 
 /* the same scenes the review strip shows: the facecam plan, or else your jump cuts (markers) */
 function spansOf(p) {
-  if (facecamOf(p)) return sceneSpans(p);
+  if (facecamOf(p) || p.sceneTimes?.length) return sceneSpans(p);
   const end = projectDuration(p);
   const cuts = [...new Set((p.markers || []).map((m) => r3(m.t)).filter((t) => t > 0.05 && t < end - 0.05))].sort((a, b) => a - b);
   const pts = [0, ...cuts, end];

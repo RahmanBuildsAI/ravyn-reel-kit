@@ -70,7 +70,7 @@ function setMode(m, { quiet = false } = {}) {
 function scenes() {
   const p = S.project; if (!p) return [];
   const end = M.projectDuration(p);
-  if (M.facecamOf(p)) return M.sceneSpans(p).map((s, i) => ({ n: i + 1, t: s.t, end: s.end, state: s.state }));
+  if (M.facecamOf(p) || p.sceneTimes?.length) return M.sceneSpans(p).map((s, i) => ({ n: i + 1, t: s.t, end: s.end, state: s.state }));
   const cuts = [...new Set((p.markers || []).map((m) => M.r3(m.t)).filter((t) => t > 0.05 && t < end - 0.05))].sort((a, b) => a - b);
   const pts = [0, ...cuts, end];
   return pts.slice(0, -1).map((t, i) => ({ n: i + 1, t, end: pts[i + 1], state: "cut" }));

@@ -16,6 +16,7 @@ import { initAgent } from "/ui/agent.js";
 import { initRules } from "/ui/rules.js";
 import { initWizard } from "/ui/wizard.js";
 import { initShell } from "/ui/shell.js";
+import { initFootage } from "/ui/footage.js";
 import { initScenePop } from "/ui/scenepop.js";
 import { initAlive } from "/ui/alive.js";
 import { initUpdate } from "/ui/update.js";
@@ -31,10 +32,12 @@ function showLog(on = true) { $("#log").hidden = !on; }
 const toastEl = el("div", { id: "toast" }); document.body.append(toastEl); let toastTimer = 0;
 bus.on("toast", ({ text, bad }) => {
   logLine(`\n${bad ? "ERROR " : ""}${text}\n`, bad ? "bad" : "ok");
-  if (bad) return showLog(true);
-  if (toastEl.parentNode !== layer()) layer().append(toastEl);
+  if (bad && !document.querySelector("dialog[open]")) return showLog(true);   // an open window hides the log, so there the problem shows as a toast on top
+  toastEl.classList.toggle("bad", !!bad);
+  const on = [...document.querySelectorAll("dialog[open]")].pop() || layer();
+  if (toastEl.parentNode !== on) on.append(toastEl);
   toastEl.textContent = text; toastEl.classList.add("show"); clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => toastEl.classList.remove("show"), 3800);
+  toastTimer = setTimeout(() => toastEl.classList.remove("show"), bad ? 8000 : 3800);
 });
 $("#btnLog").onclick = () => showLog($("#log").hidden);
 $("#logClose").onclick = () => showLog(false);
@@ -52,6 +55,7 @@ function connectEvents() {
   });
   es.addEventListener("agent", (e) => bus.emit("agent-event", JSON.parse(e.data)));
   es.addEventListener("notes", (e) => bus.emit("notes-remote", JSON.parse(e.data)));
+  es.addEventListener("footage", (e) => bus.emit("footage", JSON.parse(e.data)));
   es.addEventListener("board-ready", (e) => bus.emit("board-ready", JSON.parse(e.data)));
   es.addEventListener("project-changed", (e) => { const d = JSON.parse(e.data); if (S.project && d.id === S.project.id && d.modified !== S.project.meta?.modified) bus.emit("reload-project", { reason: "rebuilt" }); });
   es.addEventListener("proxy", (e) => { const d = JSON.parse(e.data); media.proxyProgress(d); if (d.done && d.ok && d.proxy) { S.proxies[d.src] = d.proxy; if (S.useProxy) bus.emit("project", { reason: "proxy" }); } });
@@ -621,7 +625,7 @@ window.addEventListener("resize", () => stage.fit());
 
 /* ---------------------------------------------------------------- boot */
 async function boot() {
-  initStage(actions); initTimeline(actions); initInspector(actions); initMedia(actions); initNotes(actions); initReview(actions); initAgent(actions); initRules(); initWizard(); initShell(); initScenePop(); initAlive(); initUpdate(); initBoardView(); initLock();
+  initStage(actions); initTimeline(actions); initInspector(actions); initMedia(actions); initNotes(actions); initReview(actions); initAgent(actions); initRules(); initWizard(); initShell(); initFootage(); initScenePop(); initAlive(); initUpdate(); initBoardView(); initLock();
   installKeys(actions);
   connectEvents();
   const st = await refreshState();

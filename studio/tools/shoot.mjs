@@ -21,6 +21,7 @@ const transparent = argv.includes("--transparent");   // PNG with an alpha chann
 const CHROMES = [
   ...(process.env.CHROME_PATH ? [process.env.CHROME_PATH] : []),
   "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  join(process.env.HOME || "", "Applications/Google Chrome.app/Contents/MacOS/Google Chrome"),
   "/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge",
   process.env.CHROME_PATH,
   "C:/Program Files/Google/Chrome/Application/chrome.exe",

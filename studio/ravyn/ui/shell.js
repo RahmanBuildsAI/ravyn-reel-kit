@@ -9,14 +9,16 @@ import { notes } from "/ui/notes.js";
 import { askAgent, agentBusy } from "/ui/agent.js";
 import { checkNow } from "/ui/update.js";
 
-const STEPS = [
-  { id: "script", label: "Script", wiz: "script" },
-  { id: "record", label: "Record", wiz: "record" },
+const SCRIPTED = [{ id: "script", label: "Script", wiz: "script" }, { id: "record", label: "Record", wiz: "record" }];
+const FOOTAGE = [{ id: "footage", label: "Footage", wiz: "footage" }];   // a reel that started from clips
+const REST = [
+  { id: "look", label: "Look", wiz: "look" },
   { id: "board", label: "Board", wiz: "board" },
   { id: "animate", label: "Finish", wiz: "build" },
   { id: "review", label: "Review" },
   { id: "render", label: "Render" },
 ];
+const steps = () => [...(wiz?.source === "footage" ? FOOTAGE : SCRIPTED), ...REST];
 let wiz = null;            // the wizard's view of this reel, when the reel was made in the wizard
 let renders = [];
 
@@ -27,6 +29,8 @@ function stepState() {
   if (!S.project) return null;
   const s = wiz?.steps;
   const done = {
+    footage: s ? s.footage && s.prepare : true,
+    look: s ? s.style : true,
     script: s ? s.script : true,
     record: s ? s.record : true,
     board: s ? s.board : true,
@@ -39,7 +43,7 @@ function stepState() {
   const waiting = (notes.fixesToCheck?.().length || 0) + (d.notes || []).filter((n) => n.status === "open").length;
   done.review = done.animate && !waiting && renders.length > 0;
   done.render = done.review && renders.length > 0;
-  const current = STEPS.find((x) => !done[x.id])?.id || "done";
+  const current = steps().find((x) => !done[x.id])?.id || "done";
   return { done, current };
 }
 
@@ -48,12 +52,12 @@ function paintSteps() {
   const st = stepState();
   bar.hidden = !st;
   if (!st) return;
-  for (const x of STEPS) {
+  for (const x of steps()) {
     const cls = st.done[x.id] ? "d" : x.id === st.current ? "c" : "";
     bar.append(el("button", { class: `stp ${cls}`, title: x.wiz ? `Open the ${x.label} step` : x.label, onclick: () => stepClick(x) }, el("i", { text: st.done[x.id] ? "✓" : "" }), document.createTextNode(x.label)));
   }
-  const n = STEPS.findIndex((x) => x.id === st.current);
-  bar.style.setProperty("--prog", `${((n < 0 ? STEPS.length : n + 0.5) / STEPS.length) * 100}%`);
+  const n = steps().findIndex((x) => x.id === st.current);
+  bar.style.setProperty("--prog", `${((n < 0 ? 1 : (n + 0.5) / steps().length)) * 100}%`);
 }
 
 function stepClick(x) {
@@ -70,7 +74,7 @@ function next() {
   const d = notes.doc?.() || { notes: [] };
   const toCheck = notes.fixesToCheck?.().length || 0, open = (d.notes || []).filter((n) => n.status === "open").length;
   if (st.current !== "review" && st.current !== "render" && st.current !== "done") {
-    const x = STEPS.find((s) => s.id === st.current);
+    const x = steps().find((s) => s.id === st.current);
     return { label: `Next: ${x.label} →`, run: () => stepClick(x) };
   }
   if (toCheck) return { label: `Check ${toCheck} fix${toCheck > 1 ? "es" : ""} →`, run: () => { bus.emit("set-mode", "review"); showTab("notes"); $("#rvCheckStart")?.click(); } };
@@ -104,7 +108,7 @@ function paintTitle() {
 const reelThumb = (id) => `/api/scene-thumb?id=${encodeURIComponent(id)}&n=1`;
 function reelMenu() {
   const m = $("#reelMenu"); m.textContent = "";
-  m.append(el("button", { class: "mi strong rm-new", onclick: () => { closeMenus(); bus.emit("open-wizard"); } }, el("i", { text: "+" }), el("div", {}, el("b", { text: "New reel" }), el("span", { text: "from your script, an idea, or a topic" }))));
+  m.append(el("button", { class: "mi strong rm-new", onclick: () => { closeMenus(); bus.emit("open-wizard"); } }, el("i", { text: "+" }), el("div", {}, el("b", { text: "New reel" }), el("span", { text: "from your footage, a script or an idea" }))));
   const opts = [...$$("#projectPick option")].filter((o) => o.value);
   m.append(el("div", { class: "mh", text: opts.length ? `Your reels · ${opts.length}` : "No reels yet" }));
   const grid = el("div", { class: "rm-grid" });

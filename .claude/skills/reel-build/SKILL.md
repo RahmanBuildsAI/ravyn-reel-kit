@@ -16,6 +16,20 @@ Run every command from the `studio/` folder. Before starting, read:
 4. `docs/editing-craft.md`: the craft bar and the pre-delivery checklist.
 5. `docs/render-traps.md`: what fails silently.
 
+## A reel with no script (it started from footage)
+
+`studio/projects/wizard/rNN.json` says `"source": "footage"`. The user's files are in
+`assets/rNN/media/`, with their folders and notes in `footage.json` there; "@name" in a message
+means that file. Never move, rename or change those files.
+
+- **Talking:** `node tools/footage-prep.mjs NN` already joined the talking clips, took out pauses
+  and clear retakes (`roughcut.json`), and ran the ingest. What they say is the script: never put
+  words in their mouth. To take more out, use `--drop a-b` (times in `takes-words.json`) before
+  planning the cut.
+- **No talking:** start from `ravyn/build-template-footage.mjs`. Scenes are `p.sceneTimes`, there
+  are no captions, and `node tools/beats.mjs <song>` gives the beats to cut on.
+- Use their footage and follow their notes before looking for anything else.
+
 ## Step 1. Ingest the take
 
 The user records their take and saves it as `studio/assets/rNN/facecam.mp4` (reel 1 is
@@ -41,6 +55,9 @@ node ravyn/cli.mjs new 1 my-slug --title "Reel 1 · the hook line"
 It prints the project id (for example `reel-001-my-slug`). Use that id everywhere below.
 
 ## Step 2. Pick the style
+
+If the user picked a look in ravyn (`"styleMode": "look"` in `projects/wizard/rNN.json`), its
+frames are in `assets/rNN/looks/` (`looks.json`). Match those frames; they are the spec.
 
 List `styles/`. The default is `window`: your face as a window that changes shape (FULL FACE,
 FACE + ELEMENT as STACK or BUBBLE, ELEMENTS ONLY). Use the style the user names, else the default

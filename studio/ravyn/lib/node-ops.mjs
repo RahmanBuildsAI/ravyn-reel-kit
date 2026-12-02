@@ -405,7 +405,7 @@ export function readIngest(reel) {
 /* the board: one frame per scene at its peak, one HTML page to check the whole reel before a render */
 export async function buildBoard(p, onLine = () => {}) {
   const spans = M.sceneSpans(p);
-  if (!spans.length) throw new Error("no scene spans: add the facecam block and its states first");
+  if (!spans.length) throw new Error("no scene spans: add the facecam block and its states (or, with no talking, p.sceneTimes) first");
   buildProject(p);
   const outDir = join(CACHE, "board", p.id);
   rmSync(outDir, { recursive: true, force: true }); mkdirSync(outDir, { recursive: true });
