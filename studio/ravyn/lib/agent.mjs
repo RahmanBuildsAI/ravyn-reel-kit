@@ -105,7 +105,7 @@ export function loadSettings() {
   try { return { agent: "claude", sessions: {}, ...JSON.parse(readFileSync(SETTINGS, "utf8")) }; }
   catch { return { agent: "claude", sessions: {} }; }
 }
-export function saveSettings(s) { mkdirSync(CACHE, { recursive: true }); writeFileSync(SETTINGS, JSON.stringify(s, null, 2)); }
+export function saveSettings(s) { mkdirSync(CACHE, { recursive: true, mode: 0o700 }); writeFileSync(SETTINGS, JSON.stringify(s, null, 2), { mode: 0o600 }); }
 
 /* ------------------------------------------------------------------ ravyn's own code stays as it is
    The agent keeps full freedom for your reel (its own scripts, downloads, screenshots), but ravyn's
