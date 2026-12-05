@@ -686,3 +686,24 @@ body.locked #rvAgent .ag-presets button{opacity:.5}
 .wz-body .ft-cols{min-height:300px}
 .ft-body .ft-main{overflow:auto}
 #toast.bad{border-color:#FF5C6C;color:#ffc3ca}
+
+/* v2.2: start from your voice (Voice, then "Here's your script") */
+.wz-doors.two{grid-template-columns:repeat(2,1fr)}.wz-doors.three{grid-template-columns:repeat(3,1fr)}
+.wz-doors.two .wz-door{min-height:180px;padding:22px 20px}.wz-doors.two .wz-door b{font-size:18px}
+.wz-door.snd{min-height:130px}
+.vc-files{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 10px}
+.vc-file{display:flex;gap:8px;align-items:center;background:#141418;border:1px solid #26252d;border-radius:10px;padding:7px 12px;font-size:13px}
+.vc-note{background:#141418;border:1px solid #26252d;border-radius:12px;padding:12px 16px;margin-top:14px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.vc-script{display:flex;flex-direction:column;gap:2px;margin-top:10px}
+.vc-ln{display:grid;grid-template-columns:56px minmax(0,1fr) auto;gap:14px;align-items:baseline;padding:9px 12px;border-radius:10px}
+.vc-ln:hover{background:#131317}
+.vc-t{font:12px Consolas,monospace;color:var(--dim)}
+.vc-tx{font-size:17px;line-height:1.6;color:#eee}
+.vc-ln.hook{background:rgba(124,92,255,.1);border:1px solid rgba(201,184,255,.25)}.vc-ln.hook .vc-tx{font-size:20px;font-weight:600}.vc-ln.hook .vc-t{font-weight:700;letter-spacing:.08em;font-size:11px}
+.vc-ln.cut .vc-tx{text-decoration:line-through;opacity:.45}.vc-tag{font-size:12px}
+.vc-tx .w{border-radius:4px;padding:0 1px;cursor:text}.vc-tx .w:hover{background:#26232f}
+.w.check{border-bottom:2px dotted #FFC94D}
+.legend{font-size:12px;margin-top:6px}
+.vc-pop{position:fixed;z-index:50;background:#17161c;border:1px solid rgba(201,184,255,.4);border-radius:12px;padding:12px;box-shadow:0 18px 50px #000c;width:300px;display:flex;flex-direction:column;gap:6px}
+.vc-pop input{width:100%}
+.vc-chips{display:flex;gap:6px;flex-wrap:wrap}.vc-chips button{padding:4px 10px}

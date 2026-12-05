@@ -2,7 +2,7 @@
 // INGEST: one command turns your talking-head video into everything ravyn needs.
 // Run it from the studio folder:
 //
-//   node tools/ingest.mjs <reel number> [--video <file>] [--model small.en] [--force]
+//   node tools/ingest.mjs <reel number> [--video <file>] [--model small] [--force]
 //
 // Put your video at assets/r01/facecam.mp4 (or pass --video and it is copied there). Then:
 //   1. probe            duration, fps, size                          -> ingest.json
@@ -26,7 +26,7 @@ const argv = process.argv.slice(2);
 const flag = (n, d = null) => { const i = argv.indexOf(n); return i >= 0 && argv[i + 1] ? argv[i + 1] : d; };
 const force = argv.includes("--force");
 const reel = parseInt(argv[0], 10);
-if (!Number.isFinite(reel)) { console.log("usage: node tools/ingest.mjs <reel number> [--video <file>] [--model small.en] [--force]"); process.exit(2); }
+if (!Number.isFinite(reel)) { console.log("usage: node tools/ingest.mjs <reel number> [--video <file>] [--model small] [--force]"); process.exit(2); }
 const NN = String(reel).padStart(2, "0");
 const DIR = join(STUDIO, "assets", `r${NN}`);
 mkdirSync(DIR, { recursive: true });
@@ -73,7 +73,7 @@ step("audio", () => {
 const wordsJs = join(DIR, "words.js");
 step("words", () => {
   if (!fresh(wordsJs)) return { note: "exists" };
-  const model = flag("--model", "small.en");
+  const model = flag("--model", "small");
   const r = spawnPySync([join(STUDIO, "tools", "words.py"), wav, model], { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
   if (r.status !== 0) {
     console.log(`\n  Whisper failed. Install it once with:  pip install openai-whisper\n  ${String(r.stderr || "").trim().split("\n").slice(-3).join("\n  ")}`);

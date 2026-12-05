@@ -8,7 +8,7 @@ import { join, extname, basename } from "node:path";
 import { execFile } from "node:child_process";
 import { REELS, CACHE, PROJECTS, kindOf, probe, pathToSrc } from "./node-ops.mjs";
 
-export const FOLDERS = ["Talking clips", "B-roll", "Screen recordings", "Photos", "Logos", "Music", "Sound effects"];
+export const FOLDERS = ["Talking clips", "Voiceover", "B-roll", "Screen recordings", "Photos", "Logos", "Music", "Sound effects"];
 const EXTS = /\.(mp4|mov|m4v|webm|png|jpe?g|webp|gif|svg|mp3|wav|m4a|aac|ogg)$/i;
 const pad2 = (n) => String(n).padStart(2, "0");
 const okReel = (n) => Number.isInteger(n) && n >= 1 && n <= 999;
@@ -60,7 +60,8 @@ function guess(file, pr, kind) {
 }
 
 /* an upload, streamed to disk; never overwrites: a second clip.mp4 becomes clip-2.mp4 */
-export function receive(reel, rawName, req) {
+/* as "voice": the file is the person talking (a voiceover or a talking video), from the voice start */
+export function receive(reel, rawName, req, as) {
   return new Promise((ok, bad) => {
     if (!okReel(reel)) return bad(new Error("bad reel"));
     const name = basename(String(rawName || "")).normalize("NFC");
@@ -81,10 +82,12 @@ export function receive(reel, rawName, req) {
         renameSync(tmp, join(dir, file));
         const src = pathToSrc(join(dir, file)), pr = probe(src) || {};
         if (pr.error || (kindOf(file) !== "image" && !(pr.duration > 0))) { unlinkSync(join(dir, file)); return bad(new Error(`${name}: the file looks damaged`)); }
-        const folder = guess(file, pr, kindOf(file));
-        edit(reel, (ix) => { ix.items[file] = { folder, note: "", added: Date.now() }; });
+        const kind = kindOf(file);
+        if (as === "voice" && !((kind === "audio") || (kind === "video" && pr.hasAudio))) { unlinkSync(join(dir, file)); return bad(new Error(`${name}: ravyn can't hear anything in this file. Drop a voice recording or a video with sound.`)); }
+        const folder = as === "voice" ? (kind === "audio" ? "Voiceover" : "Talking clips") : guess(file, pr, kind);
+        edit(reel, (ix) => { ix.items[file] = { folder, note: "", added: Date.now(), ...(as === "voice" ? { moved: true } : {}) }; });
         ok({ reel, file, src, folder, duration: pr.duration || null });
-        if (folder === "B-roll" && pr.hasAudio) queueListen(reel, file, pr.duration || 0);
+        if ((folder === "B-roll" && pr.hasAudio) || folder === "Music") queueListen(reel, file, pr.duration || 0);
       } catch (e) { bad(e); }
     });
   });
@@ -112,7 +115,7 @@ function queueListen(reel, file, dur) {
       const words = String(text || "").split(/\s+/).filter(Boolean);
       // Whisper invents a line or two over music: ask for a real amount of different words
       const talks = words.length >= 6 && words.length / len >= 0.6 && new Set(words.map((w) => w.toLowerCase())).size >= 5;
-      if (talks) edit(reel, (ix) => { const it = ix.items[file]; if (it && !it.moved) { it.folder = "Talking clips"; it.heard = words.slice(0, 14).join(" "); } });
+      if (talks) edit(reel, (ix) => { const it = ix.items[file]; if (it && !it.moved) { it.folder = kindOf(file) === "audio" ? "Voiceover" : "Talking clips"; it.heard = words.slice(0, 14).join(" "); } });
     } catch (e) { console.warn("listen:", e.message); }
     finally { listening.delete(key); try { unlinkSync(wav); } catch {} changed(reel); }
   });
@@ -125,7 +128,8 @@ export function patch(reel, file, p) {
     if (typeof p.note === "string") it.note = p.note.trim().slice(0, 300);
     if (typeof p.folder === "string") {
       if (![...FOLDERS, ...ix.folders].includes(p.folder)) throw new Error("no such folder");
-      if (p.folder === "Talking clips" && kindOf(file) !== "video") throw new Error("Talking clips holds videos only");
+      if (p.folder === "Talking clips" && kindOf(file) !== "video") throw new Error("Talking clips holds videos only. A voice recording goes in Voiceover.");
+      if (p.folder === "Voiceover" && kindOf(file) === "image") throw new Error("Voiceover holds sound only");
       it.folder = p.folder; it.moved = true;
     }
     return it;

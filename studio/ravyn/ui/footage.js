@@ -5,18 +5,18 @@ import { S, bus, api } from "/ui/state.js";
 import { $, el } from "/ui/util.js";
 import { askAgent, agentBusy } from "/ui/agent.js";
 
-const ICON = { "Talking clips": "🎙", "B-roll": "🎬", "Screen recordings": "🖥", Photos: "🖼", Logos: "◆", Music: "♪", "Sound effects": "∿" };
+const ICON = { "Talking clips": "🎙", Voiceover: "🎤", "B-roll": "🎬", "Screen recordings": "🖥", Photos: "🖼", Logos: "◆", Music: "♪", "Sound effects": "∿" };
 const toast = (text, bad) => bus.emit("toast", { text, bad });
 const time = (s) => (s == null ? "" : `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`);
 const enc = encodeURIComponent;
 
 /* ---- uploads: one at a time, so a slow disk never fights itself */
-export async function upload(reel, files, onProgress = () => {}) {
+export async function upload(reel, files, onProgress = () => {}, as = "") {
   const bad = []; let done = 0; files = [...files];
   for (const f of files) {
     try {
       await new Promise((ok, no) => {
-        const x = new XMLHttpRequest(); x.open("POST", `/api/footage/upload?reel=${reel}&name=${enc(f.name)}`);
+        const x = new XMLHttpRequest(); x.open("POST", `/api/footage/upload?reel=${reel}&name=${enc(f.name)}${as ? `&as=${enc(as)}` : ""}`);
         x.upload.onprogress = (e) => e.lengthComputable && onProgress({ name: f.name, n: done + 1, of: files.length, part: (done + e.loaded / e.total) / files.length });
         x.onload = () => { if (x.status === 200) return ok(); let m = "upload failed"; try { m = JSON.parse(x.responseText).error; } catch {} no(new Error(m)); };
         x.onerror = () => no(new Error(`${f.name}: the upload stopped`));

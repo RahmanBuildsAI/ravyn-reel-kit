@@ -20,6 +20,7 @@ import { installWhisper, whisperStatus } from "./lib/whisper-install.mjs";
 import * as R from "./lib/rules.mjs";
 import * as W from "./lib/wizard.mjs";
 import * as F from "./lib/footage.mjs";
+import * as Wd from "./lib/words.mjs";
 import * as TH from "./lib/thumbs.mjs";
 import * as U from "./lib/update.mjs";
 /* Python: the one that has Whisper (lib/python.mjs: PYTHON=..., the installer's pick, or a search) */
@@ -254,11 +255,17 @@ async function api(req, res, url) {
     const reel = +q.get("reel");
     if (!reel) return json(res, 200, { reels: W.listReels(), next: W.nextReel(), styles: R.listStyles().map((s) => ({ id: s.id, name: s.name, preview: s.preview, blurb: s.blurb })) });
     const st = W.status(reel); if (!st) return json(res, 404, { error: "no such reel" });
-    const pr = W.prompts(reel); return json(res, 200, { ...st, busy, prompts: { looks: pr.looks, looksMore: pr.looksMore, findTopic: pr.findTopic, script: pr.script, board: pr.board, boardNew: pr.boardNew, build: pr.build } });
+    const pr = W.prompts(reel); return json(res, 200, { ...st, busy, prompts: { tidy: pr.tidy, looks: pr.looks, looksMore: pr.looksMore, findTopic: pr.findTopic, script: pr.script, board: pr.board, boardNew: pr.boardNew, build: pr.build } });
   }
   if (p === "/api/wizard/start" && req.method === "POST") { const body = await readBody(req); if (!String(body.topic || "").trim()) return json(res, 400, { error: "what is the reel about?" }); return json(res, 200, W.start(body)); }
   if (p === "/api/wizard/script" && req.method === "POST") { const body = await readBody(req); try { return json(res, 200, W.startWithScript(body)); } catch (e) { return json(res, 400, { error: e.message }); } }
   if (p === "/api/wizard/footage" && req.method === "POST") { const body = await readBody(req); return json(res, 200, W.startWithFootage(body)); }
+  if (p === "/api/wizard/voice" && req.method === "POST") { const body = await readBody(req); return json(res, 200, W.startWithVoice(body)); }
+  /* your words from your recording (lib/words.mjs): the script screen, fixing a word, approving it */
+  if (p === "/api/wizard/words" && req.method === "GET") { const r = Wd.script(+q.get("reel")); return r ? json(res, 200, r) : json(res, 404, { error: "no words yet" }); }
+  if (p === "/api/wizard/word" && req.method === "POST") { const body = await readBody(req); try { const r = Wd.setWord(+body.reel, +body.i, body.text); broadcast("words", { reel: +body.reel }); return json(res, 200, r); } catch (e) { return json(res, 400, { error: e.message }); } }
+  if (p === "/api/wizard/script-ok" && req.method === "POST") { const body = await readBody(req); try { return json(res, 200, W.approveScript(+body.reel)); } catch (e) { return json(res, 400, { error: e.message }); } }
+  if (p === "/api/wizard/script-ask" && req.method === "POST") { const body = await readBody(req); const pr = W.prompts(+body.reel); if (!pr.scriptAsk) return json(res, 404, { error: "no such reel" }); return json(res, 200, { prompt: pr.scriptAsk(String(body.ask || "").slice(0, 600)) }); }
   if (p === "/api/wizard/look" && req.method === "POST") { const body = await readBody(req); try { return json(res, 200, W.pickLook(+body.reel, String(body.id || ""))); } catch (e) { return json(res, 400, { error: e.message }); } }
   if (p === "/api/wizard/looks-mix" && req.method === "POST") { const body = await readBody(req); const pr = W.prompts(+body.reel); if (!pr.looksMix) return json(res, 404, { error: "no such reel" }); return json(res, 200, { prompt: pr.looksMix(String(body.ask || "").slice(0, 600)) }); }
   /* the footage library (lib/footage.mjs) */
@@ -266,7 +273,7 @@ async function api(req, res, url) {
   if (p === "/api/footage/thumb") { const f = await F.thumb(q.get("reel"), q.get("file")).catch(() => null); if (!f) { res.writeHead(404); return res.end(); } return serveFile(req, res, f, { cache: true }); }
   if (p.startsWith("/api/footage/") && req.method === "POST") {
     try {
-      if (p === "/api/footage/upload") return json(res, 200, await F.receive(+q.get("reel"), q.get("name"), req));
+      if (p === "/api/footage/upload") return json(res, 200, await F.receive(+q.get("reel"), q.get("name"), req, q.get("as")));
       const b = await readBody(req), reel = +b.reel, what = p.slice(13);
       const r = what === "edit" ? F.patch(reel, b.file, b) : what === "folder" ? F.addFolder(reel, b.name) : what === "remove" ? F.remove(reel, b.file) : what === "use" ? F.use(reel, b.from, b.file) : null;
       return r ? json(res, 200, r) : json(res, 404, { error: "unknown" });
@@ -287,8 +294,9 @@ async function api(req, res, url) {
     const body = await readBody(req); const reel = +body.reel;
     const st = W.status(reel);
     if (!st) return json(res, 404, { error: "no such reel" });
-    if (st.source === "footage" && st.steps.board) return json(res, 409, { error: "this reel already has a board: new clips are used as extra footage" });
-    if (st.source === "footage" && st.listening) return json(res, 409, { error: "ravyn is still listening to your clips: try again in a moment" });
+    const own = st.source === "footage" || st.source === "voice";
+    if (own && st.steps.board) return json(res, 409, { error: "this reel already has a board: new clips are used as extra footage" });
+    if (own && st.listening) return json(res, 409, { error: "ravyn is still listening to your clips: try again in a moment" });
     try {
       const r = await heavy("prepare", async () => {
         if (st.source === "footage") {
@@ -300,6 +308,16 @@ async function api(req, res, url) {
           }
           return W.makeProject(reel, { redo: true });
         }
+        if (st.source === "voice") {
+          if (!st.recorded) throw new Error("add your recording first");
+          const j = await O.runJob("node", ["tools/footage-prep.mjs", String(reel), ...(body.keep ? ["--keep"] : [])], { onLine: (t) => log("prepare", t) });
+          if (j.code === 4) throw new Error("ravyn heard no words in your recording. Is it the right file?");
+          if (j.code !== 0) throw new Error(/whisper/i.test(j.tail) ? "Whisper did not run: see Setup check in the gear menu" : `writing it down stopped (exit ${j.code}); open the Log`);
+          W.update(reel, { scriptOk: false });
+          try { unlinkSync(join(O.REELS, "assets", `r${String(reel).padStart(2, "0")}`, "check.json")); } catch {}
+          return W.makeProject(reel, { redo: true });
+        }
+        if (st.source === "text") return W.makeProject(reel);
         const j = await O.runJob("node", ["tools/ingest.mjs", String(reel)], { onLine: (t) => log("prepare", t) });
         if (j.code !== 0) throw new Error(/whisper/i.test(j.tail) ? "Whisper is not installed: see Setup" : `the prepare step stopped (exit ${j.code}); open the Log`);
         return W.makeProject(reel);

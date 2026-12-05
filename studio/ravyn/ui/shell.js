@@ -11,6 +11,8 @@ import { checkNow } from "/ui/update.js";
 
 const SCRIPTED = [{ id: "script", label: "Script", wiz: "script" }, { id: "record", label: "Record", wiz: "record" }];
 const FOOTAGE = [{ id: "footage", label: "Footage", wiz: "footage" }];   // a reel that started from clips
+const VOICE = [{ id: "voice", label: "Voice", wiz: "voice" }, { id: "words", label: "Script", wiz: "words" }];   // a reel from a recording
+const TEXT = [{ id: "script", label: "Script", wiz: "script" }];   // words on screen, no voice
 const REST = [
   { id: "look", label: "Look", wiz: "look" },
   { id: "board", label: "Board", wiz: "board" },
@@ -18,7 +20,7 @@ const REST = [
   { id: "review", label: "Review" },
   { id: "render", label: "Render" },
 ];
-const steps = () => [...(wiz?.source === "footage" ? FOOTAGE : SCRIPTED), ...REST];
+const steps = () => [...({ footage: FOOTAGE, voice: VOICE, text: TEXT }[wiz?.source] || SCRIPTED), ...REST];
 let wiz = null;            // the wizard's view of this reel, when the reel was made in the wizard
 let renders = [];
 
@@ -30,8 +32,10 @@ function stepState() {
   const s = wiz?.steps;
   const done = {
     footage: s ? s.footage && s.prepare : true,
+    voice: s ? s.footage && s.prepare : true,
+    words: s ? s.words && s.pictures : true,
     look: s ? s.style : true,
-    script: s ? s.script : true,
+    script: s ? s.script && s.pictures !== false : true,
     record: s ? s.record : true,
     board: s ? s.board : true,
     animate: s ? s.build || (S.project.clips || []).length > 3 : (S.project.clips || []).length > 0,

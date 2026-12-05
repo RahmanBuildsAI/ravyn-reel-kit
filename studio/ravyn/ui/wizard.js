@@ -11,15 +11,19 @@ import { askAgent, agentBusy, choices, choiceReply, currentChat } from "/ui/agen
 // Each holds one or two of the steps above (Record also prepares the take; Board also picks the look).
 const ALL_GROUPS = [
   { id: "footage", title: "Footage", steps: ["footage", "prepare"], src: "footage" },
+  { id: "voice", title: "Voice", steps: ["footage", "prepare"], src: "voice" },
+  { id: "words", title: "Script", steps: ["words", "pictures"], src: "voice" },
   { id: "script", title: "Script", steps: ["topic", "script"], src: "script" },
+  { id: "script", title: "Script", steps: ["script", "prepare", "pictures"], src: "text" },
   { id: "record", title: "Record", steps: ["record", "prepare"], src: "script" },
   { id: "look", title: "Look", steps: ["style"] },
   { id: "board", title: "Board", steps: ["board"] },
   { id: "build", title: "Finish", steps: ["build"] },
   { id: "render", title: "Render", steps: ["render"] },
 ];
-// a reel from clips has one Footage step; a scripted reel has Script and Record
-const groups = (s = st) => ALL_GROUPS.filter((g) => !g.src || g.src === (s?.source === "footage" ? "footage" : "script"));
+// a reel from clips has one Footage step; a scripted reel has Script and Record; a reel from your
+// recording has Voice and Script; words on screen (no voice) has only Script
+const groups = (s = st) => ALL_GROUPS.filter((g) => !g.src || g.src.split(" ").includes(["footage", "voice", "text"].includes(s?.source) ? s.source : "script"));
 const groupOf = (id, s = st) => groups(s).find((g) => g.id === id || g.steps.includes(id))?.id || groups(s)[0].id;
 const groupDone = (g) => g.steps.every((k) => st?.steps?.[k]);
 let reel = null, st = null, view = null, home = null, poll = 0, feed = null, jobLine = "";
@@ -184,6 +188,9 @@ function paint() {
   if (!st) return paintHome(b);
   const G = groups().find((x) => x.id === view);
   if (view === "footage") stepFootage(b);
+  else if (view === "voice") stepVoice(b);
+  else if (view === "words") stepWords(b);
+  else if (view === "script" && st.source === "text") { stepScript(b); stepPictures(b); }
   else if (view === "look") stepLook(b);
   else if (view === "script") { if (!st.steps.script) stepTopic(b); stepScript(b); }
   else if (view === "record") { stepRecord(b); if (st.steps.record) stepPrepare(b); }
@@ -197,21 +204,45 @@ function paint() {
 
 /* ---------------------------------------------------------------- the steps */
 /* the front door (the approved flow board): three ways in, "I have a script" first */
-let door = null;   // null = the four doors, "footage", "paste", "write"
+let door = null;   // null = the two doors, "voice", "nov" (no voiceover), "footage", "paste", "write"
+const doorCard = (icon, title, sub, label, on, primary) => el("button", { class: "wz-door" + (primary ? " main" : ""), onclick: on },
+  el("span", { class: "wz-door-ic", text: icon }), el("b", { text: title }), el("span", { class: "dim", text: sub }), el("span", { class: "wz-door-go", text: label }));
 function paintHome(b) {
+  if (door === "voice") return paintVoice(b);
+  if (door === "nov") return paintNoVoice(b);
   if (door === "footage") return paintFootage(b);
   if (door === "paste") return paintPaste(b);
   if (door === "write") return paintWrite(b);
-  b.append(el("h3", { text: "How do you want to start?" }));
-  const card = (icon, title, sub, label, on, primary) => el("button", { class: "wz-door" + (primary ? " main" : ""), onclick: on },
-    el("span", { class: "wz-door-ic", text: icon }), el("b", { text: title }), el("span", { class: "dim", text: sub }), el("span", { class: "wz-door-go", text: label }));
-  b.append(el("div", { class: "wz-doors" },
-    card("▶", "I have footage", "Drop your clips in. No script, no forms: ravyn cuts it and your agent edits it.", "Add my footage →", () => { door = "footage"; paint(); }, true),
-    card("¶", "I have a script", "Paste it. Your words stay exactly as they are, and you go straight to recording.", "Paste my script →", () => { door = "paste"; paint(); }),
-    card("✎", "Help me write one", "Tell it the idea in one line. Your agent writes the hook, the beats and the captions with you.", "Write with my agent →", () => { door = "write"; paint(); }),
-    card("◎", "I need an idea", "Your agent searches what's new in your niche and brings back 3 topics with sources.", "Find me a topic →", () => { door = "write"; paint(); agent(TOPIC_PROMPT, "Find me a topic"); })));
+  b.append(el("h3", { text: "What do you have?" }), p("Pick one. ravyn does the rest.", "dim"));
+  b.append(el("div", { class: "wz-doors two" },
+    doorCard("🎙", "My voice is recorded", "A voiceover, a voice memo, or a video of you talking. ravyn writes down what you said and turns it into your script.", "Add my recording →", () => { door = "voice"; paint(); }, true),
+    doorCard("🎬", "No voiceover", "Clips with no talking, a script you haven't recorded, or just an idea. Your agent takes it from there.", "Show me →", () => { door = "nov"; paint(); })));
   liveBox(b, { onPick: async (t) => { const s = await api("/api/wizard/start", { topic: t }); reel = s.reel; view = null; door = null; if (!agentBusy()) feed = null; await refresh(); } });
   carryOn(b);
+}
+/* "No voiceover": clips, a script, or just an idea */
+function paintNoVoice(b) {
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "What do you have?", style: { margin: "0" } })), p("No voiceover is fine. Pick what you've got.", "dim"));
+  b.append(el("div", { class: "wz-doors three" },
+    doorCard("🎬", "I have clips", "B-roll, a montage, screen recordings, music. Your agent cuts it to the beat or the action.", "Add my clips →", () => { door = "footage"; paint(); }),
+    doorCard("¶", "I have a script", "Written, not recorded. Paste it and choose how it sounds.", "Paste my script →", () => { door = "paste"; paint(); }, true),
+    doorCard("◎", "Just an idea", "Tell your agent the idea in one line, or ask it to find a topic. It writes the script with you.", "Start with my agent →", () => { door = "write"; paint(); })));
+}
+/* "My voice is recorded": drop it in; the reel exists once the first file lands */
+function paintVoice(b) {
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "Drop your recording in", style: { margin: "0" } })),
+    p("mp3, wav, m4a, a voice memo, or a video of you talking. More than one is fine: they get joined in order.", "dim"));
+  const wish = el("input", { type: "text", class: "ft-wish", "data-key": "voice-brief", placeholder: "Anything your agent should know? (optional) e.g. 45 seconds, punchy" });
+  const zone = dropZone({ title: "Drop files here", sub: "or click to choose", onFiles: async (files, z) => {
+    if (z.busy) return; z.busy = true;
+    try {
+      const s = await api("/api/wizard/voice", { brief: wish.value });
+      const r = await upload(s.reel, files, z.progress, "voice");
+      reel = s.reel; view = "voice"; door = null; drafts["voice-brief"] = ""; await refresh({ force: true });
+      if (!r.added) z.busy = false;
+    } catch (e) { z.busy = false; bus.emit("toast", { text: e.message, bad: true }); }
+  } });
+  b.append(zone, wish, p("Urdu, English or both: ravyn writes Urdu in Roman letters, like you'd type it.", "dim"));
 }
 function carryOn(b) {
   if (!home?.reels?.length) return;
@@ -221,7 +252,7 @@ function carryOn(b) {
 }
 /* "I have footage": one drop zone and one optional line. The reel exists once the first file lands */
 function paintFootage(b) {
-  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "Drop your footage in", style: { margin: "0" } })));
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = "nov"; paint(); }, "quiet"), el("h3", { text: "Drop your footage in", style: { margin: "0" } })));
   const wish = el("input", { type: "text", class: "ft-wish", "data-key": "footage-brief", placeholder: "Anything your agent should know? (optional) e.g. 45 seconds, punchy" });
   const zone = dropZone({ title: "Drop files here", sub: "or click to choose. One clip or twenty; photos, logos and music too.", onFiles: async (files, z) => {
     if (z.busy) return; z.busy = true;
@@ -263,10 +294,109 @@ function stepFootage(b) {
   b.append(go);
 }
 
+/* ---- a reel from your recording: Voice (drop it, ravyn writes it down), then Script (tidy, fix, approve) */
+const sec = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+async function writeItDown(keep = false) {
+  jobLine = "Writing down what you said…"; paint();
+  try {
+    await api("/api/wizard/prepare", { reel, keep }); jobLine = ""; words[reel] = null;
+    await refresh({ force: true }); view = "words"; paint();
+    if (!agentBusy() && st.prompts.tidy) agent(st.prompts.tidy, "Tidy my script");
+  } catch (e) { jobLine = ""; bus.emit("toast", { text: e.message, bad: true }); refresh({ force: true }); }
+}
+function stepVoice(b) {
+  if (st.busy === "prepare" && !jobLine) jobLine = "Writing down what you said…";
+  b.append(el("h3", { text: st.steps.prepare ? "Your recording" : "Drop your recording in" }));
+  const list = el("div", { class: "vc-files" }, ...(st.recordings || []).map((r) => el("div", { class: "vc-file" }, el("span", { text: r.kind === "audio" ? "🎤" : "🎙" }), el("span", { text: r.file }), r.duration ? el("span", { class: "dim", text: sec(r.duration) }) : null)));
+  if (!st.steps.board) b.append(list, dropZone({ small: true, sub: st.recorded ? "Add another part (it goes after these)" : "Drop files here, or click to choose", onFiles: async (files, z) => { await upload(reel, files, z.progress, "voice"); refresh({ force: true }); } }));
+  if (st.steps.board) return b.append(list, p("This reel has a board already.", "dim"));
+  if (jobLine || st.busy) return b.append(el("div", { class: "note dim vc-note" }, "On your computer, free, no agent needed. About a minute for every 3 minutes of talking. Then your agent tidies it: punctuation, names it isn't sure of, and lines you said twice. It never changes your words."));
+  if (!st.recorded) return b.append(p("Add your recording first.", "warn"));
+  if (st.steps.prepare) return b.append(el("div", { class: "row wz-row" }, p("Written down.", "ok"), el("span", { class: "spacer" }), btn("Write it down again", () => { if (confirm("Write it down again from your recording? Your word fixes are lost.")) writeItDown(false); }, "quiet")));
+  const go = btn(st.listening ? "Listening…" : "Write it down →", () => writeItDown(false), "primary big"); go.disabled = !!st.listening;
+  b.append(el("div", { class: "row wz-row" }, p("Urdu, English or both: ravyn writes Urdu in Roman letters, like you'd type it.", "dim"), el("span", { class: "spacer" }), go));
+}
+/* "Here's your script": every word clickable; a fix changes the word, never its time */
+const words = {};
+function loadWords() {
+  if (words[reel]?.sig === st.wordsSig || words[reel]?.loading) return;
+  const r = reel; words[r] = { ...(words[r] || {}), loading: true };
+  api(`/api/wizard/words?reel=${r}`).then((w) => { words[r] = { ...w, sig: st.wordsSig }; if (r === reel && view === "words") { lastSig = ""; paint(); } })
+    .catch(() => { words[r] = { sig: st.wordsSig, error: true }; });
+}
+function stepWords(b) {
+  if (!st.steps.prepare) return b.append(p("Add your recording and write it down first.", "warn"), btn("← Voice", () => { view = "voice"; paint(); }, "quiet"));
+  loadWords();
+  const W = words[reel];
+  const ok = st.scriptOk;
+  b.append(el("div", { class: "row wz-row" }, el("div", {}, el("h3", { text: "Here's your script", style: { margin: "0" } }), el("span", { class: "dim", text: "What you said, word for word. Click any word to fix it: the timing stays." })), el("span", { class: "spacer" }),
+    ok ? el("span", { class: "ok", text: "✓ Approved" }) : btn("Looks right →", async () => {
+      try { await api("/api/wizard/script-ok", { reel }); await refresh({ force: true }); if (st.steps.pictures) { view = "look"; paint(); } }
+      catch (e) { bus.emit("toast", { text: e.message, bad: true }); }
+    }, "primary big")));
+  if (!W?.lines) return b.append(p(W?.error ? "Could not read the words." : "loading…", "dim"));
+  const checks = new Map((W.check?.check || []).map((c) => [c.i, c.guesses]));
+  if (checks.size) b.append(el("div", { class: "legend dim" }, el("span", { class: "w check", text: "dotted" }), document.createTextNode(" = a name your agent isn't sure of: click it")));
+  const box = el("div", { class: "vc-script" });
+  W.lines.forEach((l, n) => box.append(el("div", { class: "vc-ln" + (n === 0 ? " hook" : "") },
+    el("span", { class: "vc-t", text: n === 0 ? "HOOK" : sec(l.t) }),
+    el("span", { class: "vc-tx" }, ...l.words.flatMap((i, k) => [k ? document.createTextNode(" ") : null, el("span", { class: "w" + (checks.has(i) ? " check" : ""), text: W.words[i], onclick: (e) => fixWord(i, checks.get(i), e.currentTarget) })]).filter(Boolean)))));
+  for (const c of W.cut || []) box.append(el("div", { class: "vc-ln cut" }, el("span", { class: "vc-t", text: "" }), el("span", { class: "vc-tx", text: c }), el("span", { class: "dim vc-tag", text: "said twice, cut" })));
+  b.append(box);
+  if (W.cut?.length) b.append(el("div", { class: "row wz-row" }, p(`${W.cut.length} line${W.cut.length > 1 ? "s" : ""} you said twice ${W.cut.length > 1 ? "are" : "is"} cut out.`, "dim"), btn("Keep everything", () => writeItDown(true), "quiet")));
+  else if (W.kept) b.append(el("div", { class: "row wz-row" }, p("Nothing is cut out.", "dim"), btn("Cut the pauses and retakes", () => writeItDown(false), "quiet")));
+  const busyNow = agentBusy();
+  const note = W.check?.note || (busyNow ? "Tidying it… (spelling, punctuation, names to check). It never changes your words." : "");
+  const n = W.words.length;
+  b.append(el("div", { class: "note vc-note" }, el("b", { text: "Your agent: " }), el("span", { class: "dim", text: note || `${n} words, about ${sec(W.duration)}.` }),
+    !W.check && !busyNow ? btn("Tidy it with my agent", () => agent(st.prompts.tidy, "Tidy my script"), "quiet") : null));
+  const ask = el("input", { type: "text", "data-key": `words-ask-${reel}`, placeholder: "Want a change? e.g. cut the plane line, or spell Faisalabad like this" });
+  const go = btn("Ask my agent", async () => { const t = ask.value.trim(); if (!t) return ask.focus(); const r = await api("/api/wizard/script-ask", { reel, ask: t }); drafts[`words-ask-${reel}`] = ""; agent(r.prompt, t); });
+  go.disabled = busyNow; ask.addEventListener("keydown", (e) => { if (e.key === "Enter") go.click(); });
+  b.append(el("div", { class: "wz-ask" }, ask, go));
+  if (ok) stepPictures(b);
+}
+function fixWord(i, guesses, anchor) {
+  document.querySelector(".vc-pop")?.remove();
+  const input = el("input", { type: "text", value: anchor.textContent });
+  const save = async (text) => {
+    text = String(text || "").trim(); if (!text) return input.focus();
+    pop.remove();
+    try { await api("/api/wizard/word", { reel, i, text }); words[reel] = null; await refresh({ force: true }); loadWords(); }
+    catch (e) { bus.emit("toast", { text: e.message, bad: true }); }
+  };
+  const pop = el("div", { class: "vc-pop" }, el("b", { text: "Fix this word" }), input,
+    guesses ? el("div", { class: "dim", style: { fontSize: "12px", marginTop: "8px" }, text: "Your agent's guesses:" }) : null,
+    guesses ? el("div", { class: "vc-chips" }, ...guesses.map((g) => btn(g, () => save(g))), btn("It's right", () => save(anchor.textContent))) : null,
+    el("div", { class: "row", style: { marginTop: "8px" } }, el("span", { class: "dim", style: { fontSize: "12px" }, text: "Captions update too" }), el("span", { class: "spacer" }), btn("Save", () => save(input.value), "primary")));
+  input.addEventListener("keydown", (e) => { if (e.key === "Enter") save(input.value); if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); pop.remove(); } });
+  dlg().append(pop);
+  const r = anchor.getBoundingClientRect();
+  pop.style.left = Math.max(8, Math.min(innerWidth - 320, r.left)) + "px"; pop.style.top = (r.bottom + 8) + "px";
+  input.focus(); input.select();
+  setTimeout(() => document.addEventListener("pointerdown", function off(ev) { if (!pop.contains(ev.target)) { pop.remove(); document.removeEventListener("pointerdown", off, true); } }, true), 0);
+}
+/* no face: who makes the pictures */
+function stepPictures(b) {
+  if (!st.faceless) return;
+  const set = async (v) => { try { await api("/api/wizard/update", { reel, pictures: v }); await refresh({ force: true }); if (v === "agent") { view = "look"; paint(); } } catch (e) { bus.emit("toast", { text: e.message, bad: true }); } };
+  b.append(el("h3", { text: "What goes on screen?", style: { marginTop: "22px" } }), p(st.source === "text" ? "No voice, so the pictures carry it. Pick how they happen." : "You sent your voice only. Pick how the pictures happen.", "dim"));
+  b.append(el("div", { class: "wz-doors two" },
+    doorCard("🎬", "I have footage", "Drop clips, photos, logos and screen recordings. Your agent puts each one on the right line.", "Add footage →", () => set("mine"), st.pictures === "mine"),
+    doorCard("✦", "Let my agent make them", "A faceless reel: your agent finds real photos and logos and builds a scene for every line, in the look you pick next.", "Make them for me →", () => set("agent"), st.pictures === "agent")));
+  if (st.pictures === "mine") {
+    const pn = (ftPanels[reel] ||= footagePanel({ reel, ask: (prompt, label) => agent(prompt, label), onChange: () => refresh() }));
+    b.append(pn.el); pn.reload();
+  }
+  b.append(p("You can do both: add what you have, your agent fills the rest.", "dim"));
+}
+
 /* the look: the same 3 moments of your own footage, in 3 looks, before any board */
 let ownStyle = {};
 function stepLook(b) {
-  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : "Prepare your take first.", "warn"));
+  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : st.source === "voice" ? "Add your recording first." : "Prepare your take first.", "warn"));
+  if (st.source === "voice" && !st.steps.words) return b.append(p("Check your script first.", "warn"), btn("← Script", () => { view = "words"; paint(); }, "quiet"));
+  if (!st.steps.pictures) return b.append(p("Pick what goes on screen first.", "warn"), btn("← Script", () => { view = groupOf("pictures"); paint(); }, "quiet"));
   if (st.steps.board) return b.append(p("This reel's look is in its board. Make a new board to change it.", "dim"));
   if (ownStyle[reel]) {
     b.append(el("div", { class: "row wz-row" }, btn("← Back to the 3 looks", () => { ownStyle[reel] = false; paint(); }, "quiet")));
@@ -278,7 +408,8 @@ function stepLook(b) {
   const L = st.looks, busyNow = agentBusy();
   const skip = btn("Skip, I'll pick a style myself", () => { ownStyle[reel] = true; paint(); }, "quiet");
   if (!L) {
-    b.append(el("h3", { text: "See your footage in 3 looks" }), p("Your agent takes 3 moments of your footage and makes each one in 3 different looks. You pick the one you like, then it builds the board in it."));
+    const what = st.faceless ? "your script" : st.source === "footage" ? "your footage" : "your video";
+    b.append(el("h3", { text: `See ${what} in 3 looks` }), p(`Your agent takes 3 moments of ${what} and makes each one in 3 different looks. You pick the one you like, then it builds the board in it.`));
     const go = btn("Show me 3 looks", () => agent(st.prompts.looks, "Show me 3 looks"), "primary big"); go.disabled = busyNow;
     return b.append(el("div", { class: "row wz-row" }, go, skip));
   }
@@ -306,23 +437,31 @@ function lookBig(l, lines, choose) {
 }
 
 /* "I have a script": paste, see the length, use it */
+let sound = "record";
 function paintPaste(b) {
-  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "Paste your script", style: { margin: "0" } })));
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = "nov"; paint(); }, "quiet"), el("h3", { text: "Paste your script", style: { margin: "0" } })));
   const ta = el("textarea", { class: "wz-paste", "data-key": "paste-script", placeholder: "Paste your whole script here, exactly as you'll say it." });
   const meta = el("span", { class: "dim" });
   const count = () => { const n = ta.value.trim().split(/\s+/).filter(Boolean).length; meta.textContent = n ? `${n} words · about ${Math.round((n / 170) * 60)} s at 170 words a minute (your real pace is measured after you record)` : ""; };
   ta.addEventListener("input", count); queueMicrotask(count);
-  const use = btn("Use this script →", async () => {
-    try { const s = await api("/api/wizard/script", { text: ta.value }); reel = s.reel; view = "record"; door = null; drafts["paste-script"] = ""; await refresh({ force: true }); }
+  const use = btn(sound === "text" ? "Make it with words on screen →" : "Use this script →", async () => {
+    try { const s = await api("/api/wizard/script", { text: ta.value, mode: sound }); reel = s.reel; view = sound === "text" ? "script" : "record"; door = null; drafts["paste-script"] = ""; await refresh({ force: true }); }
     catch (e) { bus.emit("toast", { text: e.message, bad: true }); }
   }, "primary big");
-  b.append(ta, el("div", { class: "row wz-row" }, meta, el("span", { class: "spacer" }), use),
+  const snd = (id, icon, title, sub) => el("button", { class: "wz-door snd" + (sound === id ? " main" : ""), onclick: () => { sound = id; paint(); } },
+    el("span", { class: "wz-door-ic", text: icon }), el("b", { text: title }), el("span", { class: "dim", text: sub }));
+  b.append(ta, el("div", { class: "row wz-row" }, meta),
+    el("h4", { text: "How should it sound?" }),
+    el("div", { class: "wz-doors two" },
+      snd("record", "🎙", "I'll record it", "Film yourself saying it, on your phone. ravyn times every word and finds your cuts."),
+      snd("text", "Aa", "No voice, words on screen", "Your lines appear on screen with music under them. Good for quotes, facts and silent scroll-stoppers.")),
+    el("div", { class: "row wz-row" }, el("span", { class: "spacer" }), use),
     p("Your words are saved exactly as you pasted them. Your agent splits them into scenes at the board step; it never rewrites them unless you ask.", "dim"));
-  setTimeout(() => ta.focus(), 50);
+  setTimeout(() => ta.focus({ preventScroll: true }), 50);
 }
 /* "Help me write one": the idea in one line (the old start screen) */
 function paintWrite(b) {
-  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = null; paint(); }, "quiet"), el("h3", { text: "What's your next reel about?", style: { margin: "0" } })));
+  b.append(el("div", { class: "row wz-row" }, btn("← Back", () => { door = "nov"; paint(); }, "quiet"), el("h3", { text: "What's your next reel about?", style: { margin: "0" } })));
   const input = el("input", { type: "text", placeholder: "e.g. the free app that edits my reels for me", class: "wz-big", "data-key": "home-topic" });
   const begin = async (t) => { t = String(t || "").trim(); if (!t) return input.focus(); const s = await api("/api/wizard/start", { topic: t }); reel = s.reel; view = null; door = null; if (!agentBusy()) feed = null; await refresh(); };
   const go = btn("Start", () => begin(input.value), "primary");
@@ -481,7 +620,7 @@ function stepStyle(b) {
 }
 
 function stepBoard(b) {
-  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : "Prepare your take first.", "warn"));
+  if (!st.steps.prepare) return b.append(p(st.source === "footage" ? "Use your footage first." : st.source === "voice" ? "Add your recording first." : "Prepare your take first.", "warn"));
   if (!st.steps.style) return b.append(p("Pick a look first.", "warn"), btn("Pick a look →", () => { view = "look"; paint(); }, "primary big"));
   b.append(p("Your agent builds the first cut, every scene and its move with no sound yet, and makes a still board: one frame per scene. A note on a still takes a minute; a note on a render takes an hour."));
   if (!st.steps.board) return b.append(btn("Make the board", () => agent(st.prompts.board, "Make the board"), "primary big"));
@@ -600,7 +739,7 @@ function stepRender(b) {
 /* ---------------------------------------------------------------- open / close */
 export function initWizard() {
   const open = async (at) => { reel = at?.reel || null; st = null; view = at?.view || null; door = null; await refresh({ force: true }); dlg().showModal(); clearInterval(poll); poll = setInterval(() => dlg().open ? refresh() : clearInterval(poll), 3000); };
-  $("#btnWizard").onclick = open;
+  $("#btnWizard").onclick = () => open();
   $("#wzClose").onclick = () => dlg().close();
   $("#wzHome").onclick = async () => { reel = null; st = null; view = null; door = null; await refresh({ force: true }); };
   bus.on("open-wizard", open);
@@ -611,6 +750,8 @@ export function initWizard() {
     if (d.job !== "prepare") return;
     const m = String(d.text || "").match(/^\[([\w-]+)\]/); if (!m) return;
     const FT = { join: "Joining your talking clips", listen: "Writing down every word (Whisper)", cut: "Cutting the pauses", probe: "Making a clean copy", audio: "Timing every word again", words: "Finding the cut points" };
+    const VC = { join: "Joining your recording", listen: "Listening… English and Roman Urdu", cut: "Cutting long pauses", ready: "Done" };
+    if (st?.source === "voice") { if (VC[m[1]]) { jobLine = `Writing down what you said: ${VC[m[1]]}…`; if (dlg().open) paintFeed(); } return; }
     if (st?.source === "footage") { if (FT[m[1]]) { jobLine = `Preparing your footage: ${FT[m[1]]}…`; if (dlg().open) paintFeed(); } return; }
     if (!NEXT[m[1]]) return;
     const [n, what] = NEXT[m[1]]; jobLine = `Preparing your take · step ${n} of 5: ${what}…`;
@@ -618,7 +759,7 @@ export function initWizard() {
   });
   bus.on("job-state", (d) => {
     if (d.job !== "prepare") return;
-    if (d.state === "start") jobLine = st?.source === "footage" ? "Preparing your footage…" : "Preparing your take · step 1 of 5: checking your video…";
+    if (d.state === "start") jobLine = st?.source === "voice" ? "Writing down what you said…" : st?.source === "footage" ? "Preparing your footage…" : "Preparing your take · step 1 of 5: checking your video…";
     else { jobLine = ""; if (d.state === "error") feed = { label: "Prepare", step: "", texts: [], note: "", error: d.error || "the prepare step stopped: open the Log", done: true }; }
     if (dlg().open) refresh({ force: true });
   });
@@ -640,6 +781,6 @@ export function initWizard() {
     if (!dlg().open) return;
     paintFeed();
     // the agent may have made a new board: read it again now, not on the next redraw
-    if (d.kind === "done") { boardFrames = null; refresh({ force: view === "look" || (view === "board" && !boardPop) }); }
+    if (d.kind === "done") { boardFrames = null; if (reel) words[reel] = null; refresh({ force: view === "look" || view === "words" || (view === "board" && !boardPop) }); }
   });
 }
