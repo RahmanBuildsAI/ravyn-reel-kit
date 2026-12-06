@@ -15,6 +15,8 @@ const okReel = (n) => Number.isInteger(n) && n >= 1 && n <= 999;
 const okFile = (f) => typeof f === "string" && f.length < 200 && !/[\\/]/.test(f) && !f.startsWith(".") && EXTS.test(f);
 export const mediaDir = (reel) => reel === "library" ? join(REELS, "assets", "library") : join(REELS, "assets", `r${pad2(reel)}`, "media");
 const indexFile = (reel) => join(mediaDir(reel), "footage.json");
+// what is really inside: a sound-only .mp4 or .mov (no picture) is audio, whatever its name says
+const kindIn = (abs, pr) => { const k = kindOf(abs); return k === "video" && pr && pr.duration > 0 && !pr.width ? "audio" : k; };
 const listening = new Set();   // the clips ravyn hears right now, "5/a.mp4", while ravyn listens for talking
 
 export function load(reel) {
@@ -32,7 +34,8 @@ function rowsOf(reel) {
   let names = []; try { names = readdirSync(dir).filter((f) => okFile(f)); } catch {}
   return names.map((file) => {
     const abs = join(dir, file), src = pathToSrc(abs), m = ix.items[file] || {}, pr = probe(src) || {};
-    return { reel, file, src, kind: kindOf(abs), folder: m.folder || guess(file, pr, kindOf(abs)), note: m.note || "", added: m.added || statSync(abs).mtimeMs,
+    const kind = kindIn(abs, pr), folder = m.folder === "Talking clips" && kind === "audio" ? "Voiceover" : m.folder;
+    return { reel, file, src, kind, folder: folder || guess(file, pr, kind), note: m.note || "", added: m.added || statSync(abs).mtimeMs,
       duration: pr.duration || null, width: pr.width || null, height: pr.height || null, hasAudio: !!pr.hasAudio, listening: listening.has(`${reel}/${file}`) };
   }).sort((a, b) => a.added - b.added || a.file.localeCompare(b.file, undefined, { numeric: true }));
 }
@@ -82,7 +85,7 @@ export function receive(reel, rawName, req, as) {
         renameSync(tmp, join(dir, file));
         const src = pathToSrc(join(dir, file)), pr = probe(src) || {};
         if (pr.error || (kindOf(file) !== "image" && !(pr.duration > 0))) { unlinkSync(join(dir, file)); return bad(new Error(`${name}: the file looks damaged`)); }
-        const kind = kindOf(file);
+        const kind = kindIn(join(dir, file), pr);
         if (as === "voice" && !((kind === "audio") || (kind === "video" && pr.hasAudio))) { unlinkSync(join(dir, file)); return bad(new Error(`${name}: ravyn can't hear anything in this file. Drop a voice recording or a video with sound.`)); }
         const folder = as === "voice" ? (kind === "audio" ? "Voiceover" : "Talking clips") : guess(file, pr, kind);
         edit(reel, (ix) => { ix.items[file] = { folder, note: "", added: Date.now(), ...(as === "voice" ? { moved: true } : {}) }; });
@@ -115,7 +118,7 @@ function queueListen(reel, file, dur) {
       const words = String(text || "").split(/\s+/).filter(Boolean);
       // Whisper invents a line or two over music: ask for a real amount of different words
       const talks = words.length >= 6 && words.length / len >= 0.6 && new Set(words.map((w) => w.toLowerCase())).size >= 5;
-      if (talks) edit(reel, (ix) => { const it = ix.items[file]; if (it && !it.moved) { it.folder = kindOf(file) === "audio" ? "Voiceover" : "Talking clips"; it.heard = words.slice(0, 14).join(" "); } });
+      if (talks) edit(reel, (ix) => { const it = ix.items[file]; if (it && !it.moved) { it.folder = kindIn(abs, probe(pathToSrc(abs))) === "audio" ? "Voiceover" : "Talking clips"; it.heard = words.slice(0, 14).join(" "); } });
     } catch (e) { console.warn("listen:", e.message); }
     finally { listening.delete(key); try { unlinkSync(wav); } catch {} changed(reel); }
   });
@@ -128,7 +131,7 @@ export function patch(reel, file, p) {
     if (typeof p.note === "string") it.note = p.note.trim().slice(0, 300);
     if (typeof p.folder === "string") {
       if (![...FOLDERS, ...ix.folders].includes(p.folder)) throw new Error("no such folder");
-      if (p.folder === "Talking clips" && kindOf(file) !== "video") throw new Error("Talking clips holds videos only. A voice recording goes in Voiceover.");
+      if (p.folder === "Talking clips" && kindIn(join(mediaDir(reel), file), probe(pathToSrc(join(mediaDir(reel), file)))) !== "video") throw new Error("Talking clips holds videos only. A voice recording goes in Voiceover.");
       if (p.folder === "Voiceover" && kindOf(file) === "image") throw new Error("Voiceover holds sound only");
       it.folder = p.folder; it.moved = true;
     }
