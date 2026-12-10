@@ -2,14 +2,36 @@
 
 # ravyn Reel Kit
 
-**Script, edit, caption, cover and post short-form reels with Claude Code.** A complete content
-system in one folder: a topic radar, a script factory, a real video editor (ravyn), 13 styles, and
-the rules that keep the quality up. Free.
+**An AI video editor for short-form reels.** Drop in your voice, your footage or just an idea.
+Your AI agent (Claude Code, Codex and more) writes, cuts and animates the reel inside ravyn, a real
+video editor, and you steer it with notes pinned right on the frame. Free.
 
 Made by [@rahmanbuilds](https://www.rahmanbuilds.com) · questions and help on
 [Discord](https://discord.gg/6DbpJUj8GT)
 
-![Every style in the kit](styles/ALL-STYLES.png)
+![ravyn: the editor, with notes pinned on the frame](docs/img/editor.jpg)
+
+## How it works
+
+**1. Start from what you have.** Your voice (a voiceover, a voice memo or a video of you talking), clips
+with no talking, a script, or just an idea.
+
+![What do you have?](docs/img/start.jpg)
+
+**2. Your words, written down.** ravyn writes down what you said on your own computer, for free: Urdu in
+Roman letters, the way you'd type it, and English as English. It cuts long pauses and lines you said twice,
+and your agent tidies it. Click any word to fix it: the timing stays and the captions follow.
+
+![Here's your script](docs/img/script.jpg)
+
+**3. A board before anything is built.** Your agent shows your reel in 3 looks, then makes a still board:
+one frame per scene. Click any frame to leave a note. A note on a still takes a minute; a note on a
+render takes an hour.
+
+![The board](docs/img/board.jpg)
+
+**4. Finish, review, render.** Your agent adds the motion and sound effects. You watch it in the editor,
+pin notes on the frame, press **Apply my notes**, and render when it feels right.
 
 **See it work:** [docs/example-reel.mp4](docs/example-reel.mp4) is a 26-second tour of the kit, made BY
 the kit: an AI voice, two free photos, built in ravyn in the paper style. Its source is in
@@ -19,7 +41,7 @@ the kit: an AI voice, two free photos, built in ravyn in the paper style. Its so
 
 | | |
 |---|---|
-| **ravyn** (`studio/ravyn/`) | a Premiere-style editor in your browser: timeline, razor, keyframes, captions timed to your voice, review notes pinned to the frame, one-click render. One reel = one project file that you and Claude edit together |
+| **ravyn** (`studio/ravyn/`, `ravyn.exe`, `ravyn.app`) | the editor: a step-by-step new reel, a footage library, a timeline with razor and keyframes, captions timed to your voice, notes pinned to the frame, your agent in a side panel, one-click render. One reel = one project file that you and your agent edit together |
 | **5 skills** (`.claude/skills/`) | topic radar, reel script, reel build, video breakdown, taste learning. You talk, Claude follows the procedure |
 | **13 styles** (`styles/`) | each with a full spec and a preview image. The default, **Window**, is made for creators who show their face |
 | **The brain** (`CLAUDE.md`, `rules/`) | who you are, your rules, your taste. The kit gets better every reel because your reactions become rules |
@@ -53,15 +75,6 @@ The first time takes 10 to 30 minutes, mostly Whisper. Then log in to your AI ag
 3. Say: **"Read CLAUDE.md and help me fill in the About me section."**
 4. Then: **"Make my first reel. Walk me through it."**
 
-**Already recorded your voice?** In ravyn: **+ New reel > My voice is recorded**, drop in your voiceover (mp3,
-wav, m4a, a voice memo) or a video of you talking. ravyn writes down what you said on your computer, Urdu in
-Roman letters and English as English, cuts long pauses and lines you said twice, and your agent tidies it. Click
-any word to fix it, then pick who makes the pictures: your footage, or your agent.
-
-**No voiceover?** **+ New reel > No voiceover**: drop clips in (ravyn sorts them into folders and your agent cuts
-them to the music), paste a script and choose to record it or put the words on screen, or start from just an
-idea. Your agent shows your reel in 3 looks before it makes the board. The **Footage** key holds every reel's files.
-
 **The ravyn app:** double-click **`ravyn.exe`** (Windows) or **`ravyn.app`** (Mac) in this folder. It starts
 ravyn with no terminal, opens it in its own window, finds your agent and checks you are logged in (if not, the
 Setup check has a **Log in** button). Close the window to quit; if your agent is mid-task, ravyn finishes it in
@@ -81,8 +94,14 @@ Not comfortable with a terminal? After setup, double-click **`Open ravyn.bat`** 
 **`Open ravyn.command`**) and stay in the browser:
 
 - **Setup** (top bar) shows a green tick for every tool, and how to fix any red one.
-- **+ New reel** walks you through one reel, one button per step: topic, script, record (drop
-  your video in), prepare, style, board, build, review and render. Each step turns green by itself.
+- **+ New reel** asks "What do you have?" and walks you through one reel, one button per step.
+  **My voice is recorded:** drop in a voiceover (mp3, wav, m4a, a voice memo, even a sound-only .mp4) or
+  a video of you talking, check your script, then pick who makes the pictures: your footage, or your
+  agent. **No voiceover:** drop clips in (your agent cuts them to the music), paste a script and choose
+  to record it or put the words on screen, or start from just an idea. Then Look, Board, Finish and
+  Render. Each step turns green by itself.
+- **Footage** (top bar) is your library: videos, voiceovers, screen recordings, photos, logos, music and
+  sounds in folders, across every reel. Leave a note on a clip, or type @ in a message to point at one.
 - **The Agent panel** (under your notes) sends your request to your AI agent: type it in plain
   words, or press **Apply my notes**, **Check it and fix problems**, **3-second test render**.
 - **Rules** (top bar) picks the style for new reels and switches any rule on or off. Your agent
@@ -121,6 +140,8 @@ find a topic  ->  write the script  ->  record yourself  ->  ingest
 | "I hate that transition" | becomes a rule, after your yes, so it never happens again |
 
 ## The styles
+
+![Every style in the kit](styles/ALL-STYLES.png)
 
 | Style | For | |
 |---|---|---|
